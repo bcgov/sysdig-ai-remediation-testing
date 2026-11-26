@@ -1,24 +1,21 @@
-# How to Contribute
+# How to contribute
 
-Government employees, members of the public, and the private sector are encouraged to contribute to this repository!
+Government employees, public and members of the private sector are encouraged to contribute to the repository by forking and submitting a pull request.
 
-## Contribution Licensing
+(If you are new to GitHub, you might start with a [basic tutorial](https://help.github.com/articles/set-up-git) and check out a more detailed guide to [pull requests](https://help.github.com/articles/using-pull-requests/).)
 
-Unless otherwise noted, you retain copyright in your contribution and agree that any contribution submitted for inclusion in this repository is provided under the same license terms that apply to this project. See [`LICENSE`](LICENSE) for details.
+Pull requests will be evaluated by the repository guardians on a schedule and if deemed beneficial will be committed to the master.
 
-## Git Workflow Strategy
+All contributors retain the original copyright to their stuff, but by contributing to this project, you grant a world-wide, royalty-free, perpetual, irrevocable, non-exclusive, transferable license to all users <b>under the terms of the license under which this project is distributed.</b>
 
-We strictly follow a structured Git workflow to keep our history clean and reviewable:
+**IMPORTANT**
+There are separate and specific contributing guidelines for our [frontend](frontend/contributing.md) and [backend](backend/contributing.md) codebases.
 
-1. **Always branch off a fresh main:**
-   ````bash
-   git checkout main && git pull
-   ````
-2. **Create a descriptive branch:** Use a branch type prefix (e.g., `feat/` or `chore/`):
-   ````bash
-   git switch -c feat/my-awesome-improvement
-   ````
-3. **Submit a Pull Request:**
-   - **Internal Contributors (Push Access):** Push your branch directly to this repository and open a Pull Request pointing back to `main`.
-   - **External Contributors (Forks):** Fork the repository, clone your fork locally, create your branch from an up-to-date `main`, push the branch to your fork, and open a Pull Request from your fork's branch to this repository's `main`.
-4. **Commit changes using Conventional Commits:** Ensure your commit messages match the Conventional Commit format (e.g., `feat(frontend): add new route` or `chore(hygiene): establish templates`).
+| [Frontend](frontend/contributing.md) - **_JavaScript/React_**| [Backend](backend/contributing.md) - **_Django/Python_**|
+| --- | --- |
+| [Sonarqube Bug List](https://sonarqube-mem-tfrs-tools.pathfinder.gov.bc.ca/project/issues?id=tfrs-frontend&resolved=false&types=BUG) | [Sonarqube Bug List](https://sonarqube-mem-tfrs-tools.pathfinder.gov.bc.ca/project/issues?id=tfrs-backend&resolved=false&types=BUG) |
+| [Sonarqube Code Smells](https://sonarqube-mem-tfrs-tools.pathfinder.gov.bc.ca/project/issues?facetMode=effort&id=tfrs-frontend&resolved=false&types=CODE_SMELL) | [Sonarqube Code Smells](https://sonarqube-mem-tfrs-tools.pathfinder.gov.bc.ca/project/issues?facetMode=effort&id=tfrs-backend&resolved=false&types=CODE_SMELL) |
+| [Sonarqube Untested Code](https://sonarqube-mem-tfrs-tools.pathfinder.gov.bc.ca/component_measures?id=tfrs-frontend&metric=uncovered_lines) | [Sonarqube Untested Code](https://sonarqube-mem-tfrs-tools.pathfinder.gov.bc.ca/component_measures?id=tfrs-backend&metric=uncovered_lines) |
+| [Sonarqube Duplications](https://sonarqube-mem-tfrs-tools.pathfinder.gov.bc.ca/component_measures?id=tfrs-frontend&metric=duplicated_lines_density) | [Sonarqube Duplications](https://sonarqube-mem-tfrs-tools.pathfinder.gov.bc.ca/component_measures?id=tfrs-backend&metric=duplicated_lines_density) |
+| [Trello User Stories](https://trello.com/b/O9L8CXes/transportation-fuels-reporting-system?menu=filter&filter=label:Story,label:Epic) |  [Technical Debt List](https://trello.com/b/O9L8CXes/transportation-fuels-reporting-system) |
+| | [Snyk Vulnerability](https://snyk.io/org/bcgov/project/ff10e340-b5ec-43e2-95b2-417bddc08e51/) |

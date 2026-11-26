@@ -1,0 +1,110 @@
+[
+  {
+    "fields": {
+      "email": "gov_director@test.com",
+      "username": "gov_director",
+      "_display_name": "Gov Director",
+      "first_name": "Gov",
+      "last_name": "Gov",
+      "organization": [
+        "Government of British Columbia"
+      ],
+      "keycloak_user_id": "gov_director"
+    },
+    "model": "api.user",
+    "pk": null
+  },
+  {
+    "fields": {
+      "role": [
+        "GovDirector"
+      ],
+      "user": [
+        "gov_director"
+      ]
+    },
+    "model": "api.userrole",
+    "pk": null
+  },
+  {
+    "fields": {
+      "email": "gov_analyst@test.com",
+      "username": "gov_analyst",
+      "_display_name": "Gov Analyst",
+      "first_name": "Gov",
+      "last_name": "Gov",
+      "organization": [
+        "Government of British Columbia"
+      ],
+      "keycloak_user_id": "gov_analyst"
+    },
+    "model": "api.user",
+    "pk": null
+  },
+  {
+    "fields": {
+      "role": [
+        "GovUser"
+      ],
+      "user": [
+        "gov_analyst"
+      ]
+    },
+    "model": "api.userrole",
+    "pk": null
+  },
+  {
+    "fields": {
+      "email": "gov_manager@test.com",
+      "username": "gov_manager",
+      "_display_name": "Gov Manager",
+      "first_name": "Gov",
+      "last_name": "Gov",
+      "organization": [
+        "Government of British Columbia"
+      ],
+      "keycloak_user_id": "gov_manager"
+    },
+    "model": "api.user",
+    "pk": null
+  },
+  {
+    "fields": {
+      "role": [
+        "GovComplianceManager"
+      ],
+      "user": [
+        "gov_manager"
+      ]
+    },
+    "model": "api.userrole",
+    "pk": null
+  },
+  {
+    "fields": {
+      "email": "gov_admin@test.com",
+      "username": "gov_admin",
+      "_display_name": "Gov Admin",
+      "first_name": "Gov",
+      "last_name": "Admin",
+      "organization": [
+        "Government of British Columbia"
+      ],
+      "keycloak_user_id": "gov_admin"
+    },
+    "model": "api.user",
+    "pk": null
+  },
+  {
+    "fields": {
+      "role": [
+        "Admin"
+      ],
+      "user": [
+        "gov_admin"
+      ]
+    },
+    "model": "api.userrole",
+    "pk": null
+  }
+]

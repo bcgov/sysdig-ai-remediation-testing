@@ -1,0 +1,217 @@
+# TFRS sandbox runtime for namespace c9ba43-dev. Internal only: no Routes are
+# defined because the backend runs with MOCK_AUTH_ENABLED (no real auth).
+# Create the secret first (see README.md); credentials are never committed.
+apiVersion: v1
+kind: List
+metadata:
+  name: tfrs-sandbox
+items:
+  # ---- Postgres (OpenShift-supported image, random-UID safe)
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata: {name: tfrs-db, labels: {app: tfrs-sandbox, component: db}}
+    spec:
+      replicas: 1
+      strategy: {type: Recreate}
+      selector: {matchLabels: {app: tfrs-sandbox, component: db}}
+      template:
+        metadata: {labels: {app: tfrs-sandbox, component: db}}
+        spec:
+          containers:
+            - name: db
+              image: image-registry.openshift-image-registry.svc:5000/openshift/postgresql:15-el9
+              env:
+                - {name: POSTGRESQL_DATABASE, value: tfrs}
+                - {name: POSTGRESQL_USER, value: tfrs}
+                - {name: POSTGRESQL_PASSWORD, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: db-password}}}
+              ports: [{containerPort: 5432}]
+              readinessProbe:
+                exec: {command: [/usr/libexec/check-container]}
+                initialDelaySeconds: 10
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 512Mi}
+              volumeMounts: [{name: data, mountPath: /var/lib/pgsql/data}]
+          volumes: [{name: data, emptyDir: {}}]
+  - {apiVersion: v1, kind: Service, metadata: {name: tfrs-db}, spec: {selector: {app: tfrs-sandbox, component: db}, ports: [{port: 5432}]}}
+  # ---- Redis (cache + celery broker)
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata: {name: tfrs-redis, labels: {app: tfrs-sandbox, component: redis}}
+    spec:
+      replicas: 1
+      selector: {matchLabels: {app: tfrs-sandbox, component: redis}}
+      template:
+        metadata: {labels: {app: tfrs-sandbox, component: redis}}
+        spec:
+          containers:
+            - name: redis
+              image: artifacts.developer.gov.bc.ca/docker-remote/redis:7-alpine
+              command: [sh, -c, 'exec redis-server --requirepass "$REDIS_PASSWORD" --save ""']
+              env:
+                - {name: REDIS_PASSWORD, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: redis-password}}}
+              ports: [{containerPort: 6379}]
+              resources:
+                requests: {cpu: 20m, memory: 32Mi}
+                limits: {cpu: 200m, memory: 128Mi}
+  - {apiVersion: v1, kind: Service, metadata: {name: tfrs-redis}, spec: {selector: {app: tfrs-sandbox, component: redis}, ports: [{port: 6379}]}}
+  # ---- RabbitMQ (kept at the version in docker-compose; intentionally old)
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata: {name: tfrs-rabbit, labels: {app: tfrs-sandbox, component: rabbit}}
+    spec:
+      replicas: 1
+      selector: {matchLabels: {app: tfrs-sandbox, component: rabbit}}
+      template:
+        metadata: {labels: {app: tfrs-sandbox, component: rabbit}}
+        spec:
+          containers:
+            - name: rabbit
+              image: artifacts.developer.gov.bc.ca/docker-remote/rabbitmq:3.7-management
+              env:
+                - {name: RABBITMQ_DEFAULT_USER, value: rabbitmq}
+                - {name: RABBITMQ_DEFAULT_PASS, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: rabbit-password}}}
+                - {name: RABBITMQ_DEFAULT_VHOST, value: /tfrs}
+                - {name: HOME, value: /var/lib/rabbitmq}
+              ports: [{containerPort: 5672}]
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 512Mi}
+              volumeMounts: [{name: data, mountPath: /var/lib/rabbitmq}]
+          volumes: [{name: data, emptyDir: {}}]
+  - {apiVersion: v1, kind: Service, metadata: {name: tfrs-rabbit}, spec: {selector: {app: tfrs-sandbox, component: rabbit}, ports: [{port: 5672}]}}
+  # ---- MinIO (document storage)
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata: {name: tfrs-minio, labels: {app: tfrs-sandbox, component: minio}}
+    spec:
+      replicas: 1
+      selector: {matchLabels: {app: tfrs-sandbox, component: minio}}
+      template:
+        metadata: {labels: {app: tfrs-sandbox, component: minio}}
+        spec:
+          containers:
+            - name: minio
+              image: artifacts.developer.gov.bc.ca/docker-remote/bitnamilegacy/minio:latest
+              env:
+                - {name: MINIO_ROOT_USER, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: minio-access}}}
+                - {name: MINIO_ROOT_PASSWORD, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: minio-secret}}}
+                - {name: HOME, value: /tmp}
+              ports: [{containerPort: 9000}]
+              resources:
+                requests: {cpu: 30m, memory: 64Mi}
+                limits: {cpu: 300m, memory: 256Mi}
+              volumeMounts: [{name: data, mountPath: /bitnami/minio/data}]
+          volumes: [{name: data, emptyDir: {}}]
+  - {apiVersion: v1, kind: Service, metadata: {name: tfrs-minio}, spec: {selector: {app: tfrs-sandbox, component: minio}, ports: [{port: 9000}]}}
+  # ---- SMTP logger (built from smtplogger/)
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: tfrs-smtp
+      labels: {app: tfrs-sandbox, component: smtp}
+      annotations: {image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"tfrs-smtp:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"smtp\")].image"}]'}
+    spec:
+      replicas: 1
+      selector: {matchLabels: {app: tfrs-sandbox, component: smtp}}
+      template:
+        metadata: {labels: {app: tfrs-sandbox, component: smtp}}
+        spec:
+          containers:
+            - name: smtp
+              image: image-registry.openshift-image-registry.svc:5000/c9ba43-dev/tfrs-smtp:latest
+              ports: [{containerPort: 2500}]
+              resources:
+                requests: {cpu: 20m, memory: 32Mi}
+                limits: {cpu: 200m, memory: 128Mi}
+  - {apiVersion: v1, kind: Service, metadata: {name: tfrs-smtp}, spec: {selector: {app: tfrs-sandbox, component: smtp}, ports: [{port: 2500}]}}
+  # ---- Backend API (gunicorn, mock auth)
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: tfrs-backend
+      labels: {app: tfrs-sandbox, component: backend}
+      annotations: {image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"tfrs-backend:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"backend\")].image"}]'}
+    spec:
+      replicas: 1
+      selector: {matchLabels: {app: tfrs-sandbox, component: backend}}
+      template:
+        metadata: {labels: {app: tfrs-sandbox, component: backend}}
+        spec:
+          containers:
+            - name: backend
+              image: image-registry.openshift-image-registry.svc:5000/c9ba43-dev/tfrs-backend:latest
+              command:
+                - sh
+                - -c
+                - >-
+                  python manage.py migrate --noinput &&
+                  python manage.py createcachetable &&
+                  python manage.py load_ops_data api/fixtures/development/dockerized.py &&
+                  exec gunicorn wsgi --config gunicorn.cfg.py
+              env:
+                - {name: MOCK_AUTH_ENABLED, value: "True"}
+                - {name: MOCK_AUTH_USERNAME, value: analyst}
+                - {name: DATABASE_ENGINE, value: postgresql}
+                - {name: DATABASE_SERVICE_NAME, value: tfrs-db}
+                - {name: DATABASE_NAME, value: tfrs}
+                - {name: DATABASE_USER, value: tfrs}
+                - {name: DATABASE_PASSWORD, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: db-password}}}
+                - {name: DJANGO_SECRET_KEY, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: django-secret}}}
+                - {name: REDIS_HOST, value: tfrs-redis}
+                - {name: REDIS_PORT, value: "6379"}
+                - {name: REDIS_PASSWORD, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: redis-password}}}
+                - {name: RABBITMQ_HOST, value: tfrs-rabbit}
+                - {name: RABBITMQ_PORT, value: "5672"}
+                - {name: RABBITMQ_VHOST, value: /tfrs}
+                - {name: RABBITMQ_USER, value: rabbitmq}
+                - {name: RABBITMQ_PASSWORD, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: rabbit-password}}}
+                - {name: MINIO_ENDPOINT, value: "tfrs-minio:9000"}
+                - {name: MINIO_USE_SSL, value: "False"}
+                - {name: MINIO_BUCKET_NAME, value: tfrs.documents}
+                - {name: MINIO_ACCESS_KEY, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: minio-access}}}
+                - {name: MINIO_SECRET_KEY, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: minio-secret}}}
+                - {name: SMTP_SERVER_HOST, value: tfrs-smtp}
+                - {name: SMTP_SERVER_PORT, value: "2500"}
+                - {name: EMAIL_SENDING_ENABLED, value: "True"}
+                - {name: EMAIL_FROM_ADDRESS, value: tfrs-sandbox@test.local}
+                - {name: DOCUMENTS_API_ENABLED, value: "True"}
+                - {name: FUEL_CODES_API_ENABLED, value: "True"}
+                - {name: CREDIT_CALCULATION_API_ENABLED, value: "True"}
+                - {name: COMPLIANCE_REPORTING_API_ENABLED, value: "True"}
+              ports: [{containerPort: 8080}]
+              startupProbe:
+                httpGet: {path: /health, port: 8080}
+                periodSeconds: 10
+                failureThreshold: 60
+              readinessProbe:
+                httpGet: {path: /health, port: 8080}
+                periodSeconds: 15
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: "1", memory: 1Gi}
+  - {apiVersion: v1, kind: Service, metadata: {name: tfrs-backend}, spec: {selector: {app: tfrs-sandbox, component: backend}, ports: [{port: 8080}]}}
+
+  # ---- Frontend SPA (static; Keycloak login is not available in the sandbox)
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: tfrs-frontend
+      labels: {app: tfrs-sandbox, component: frontend}
+      annotations: {image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"tfrs-frontend:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"frontend\")].image"}]'}
+    spec:
+      replicas: 1
+      selector: {matchLabels: {app: tfrs-sandbox, component: frontend}}
+      template:
+        metadata: {labels: {app: tfrs-sandbox, component: frontend}}
+        spec:
+          containers:
+            - name: frontend
+              image: image-registry.openshift-image-registry.svc:5000/c9ba43-dev/tfrs-frontend:latest
+              ports: [{containerPort: 8080}]
+              readinessProbe:
+                httpGet: {path: /, port: 8080}
+              resources:
+                requests: {cpu: 20m, memory: 32Mi}
+                limits: {cpu: 200m, memory: 128Mi}
+  - {apiVersion: v1, kind: Service, metadata: {name: tfrs-frontend}, spec: {selector: {app: tfrs-sandbox, component: frontend}, ports: [{port: 8080}]}}

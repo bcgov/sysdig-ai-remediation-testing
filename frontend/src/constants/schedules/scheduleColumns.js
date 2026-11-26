@@ -1,0 +1,164 @@
+const SCHEDULE_A = {
+  ROW_NUMBER: 0,
+  LEGAL_NAME: 1,
+  POSTAL_ADDRESS: 2,
+  FUEL_CLASS: 3,
+  TRANSFER_TYPE: 4,
+  QUANTITY: 5
+}
+
+const SCHEDULE_A_ERROR_KEYS = {
+  tradingPartner: 1,
+  postalAddress: 2,
+  fuelClass: 3,
+  transferType: 4,
+  quantity: 5
+}
+
+const SCHEDULE_B = {
+  ROW_NUMBER: 0,
+  FUEL_TYPE: 1,
+  FUEL_CLASS: 2,
+  PROVISION_OF_THE_ACT: 3,
+  FUEL_CODE: 4,
+  QUANTITY: 5,
+  UNITS: 6,
+  CARBON_INTENSITY_LIMIT: 7,
+  CARBON_INTENSITY_FUEL: 8,
+  ENERGY_DENSITY: 9,
+  EER: 10,
+  ENERGY_CONTENT: 11,
+  CREDIT: 12,
+  DEBIT: 13,
+  COMPLIANCE_UNITS: 12
+}
+
+const SCHEDULE_B_ERROR_KEYS = {
+  fuelType: 1,
+  fuelClass: 2,
+  provisionOfTheAct: 3,
+  fuelCode: 4,
+  scheduleD_sheetIndex: 4,
+  quantity: 5,
+  intensity: 8,
+  COMPLIANCE_UNITS: 9
+}
+
+const SCHEDULE_C = {
+  ROW_NUMBER: 0,
+  FUEL_TYPE: 1,
+  FUEL_CLASS: 2,
+  QUANTITY: 3,
+  UNITS: 4,
+  EXPECTED_USE: 5,
+  EXPECTED_USE_OTHER: 6
+}
+
+const SCHEDULE_C_ERROR_KEYS = {
+  fuelType: 1,
+  fuelClass: 2,
+  quantity: 3,
+  expectedUse: 5
+}
+
+const SCHEDULE_D = {
+  WORKSHEET_NAME: 1,
+  CELL: 2,
+  VALUE: 3,
+  UNITS: 4,
+  DESCRIPTION: 5
+}
+
+const SCHEDULE_D_INPUT = {
+  FUEL_TYPE: 0,
+  FEEDSTOCK: 1,
+  FUEL_CLASS: 2
+}
+
+const SCHEDULE_D_INPUT_ERROR_KEYS = {
+  fuelType: 0,
+  feedstock: 1,
+  fuelClass: 2
+}
+
+const SCHEDULE_D_OUTPUT = {
+  FUEL_DISPENSING: 0,
+  FUEL_DISTRIBUTION: 1,
+  FUEL_PRODUCTION: 2,
+  FEEDSTOCK_TRANSMISSION: 3,
+  FEEDSTOCK_RECOVERY: 4,
+  FEEDSTOCK_UPGRADING: 5,
+  LAND_USE_CHANGE: 6,
+  FERTILIZER_MANUFACTURE: 7,
+  GAS_LEAKS_AND_FUELS: 8,
+  CO2_AND_H2S_REMOVED: 9,
+  EMISSIONS_DISPLACED: 10,
+  FUEL_USE: 11,
+  TOTAL: 12,
+  CARBON_INTENSITY: 13
+}
+
+const SCHEDULE_SUMMARY = {
+  LINE_1: 1,
+  LINE_2: 2,
+  LINE_3: 3,
+  LINE_4: 4,
+  LINE_5: 5,
+  LINE_6: 6,
+  LINE_7: 7,
+  LINE_8: 8,
+  LINE_9: 9,
+  LINE_10: 10,
+  LINE_11: 11,
+  LINE_12: 1,
+  LINE_13: 2,
+  LINE_14: 3,
+  LINE_15: 4,
+  LINE_16: 5,
+  LINE_17: 6,
+  LINE_18: 7,
+  LINE_19: 8,
+  LINE_20: 9,
+  LINE_21: 10,
+  LINE_22: 11,
+  LINE_23: 1,
+  LINE_24: 2,
+  LINE_25: 3,
+  LINE_26: 4,
+  LINE_26_A: 5,
+  LINE_26_B: 6,
+  LINE_26_C: 7,
+  LINE_27: 8,
+  LINE_28: 9,
+  LINE_29_A: 10,
+  LINE_29_B: 11,
+  LINE_28_A: 12,
+  LINE_29_C: 13,
+  PART_2_GASOLINE_PAYABLE: 1,
+  PART_2_DIESEL_PAYABLE: 2,
+  PART_3_PAYABLE: 3,
+  TOTAL_PENALTY: 4
+}
+
+const SCHEDULE_PENALTY = {
+  LINE_11: 1,
+  LINE_22: 2,
+  LINE_28: 3,
+  TOTAL_NON_COMPLIANCE: 4,
+  AMOUNT_ENCLOSED: 5
+}
+
+export {
+  SCHEDULE_A,
+  SCHEDULE_A_ERROR_KEYS,
+  SCHEDULE_B,
+  SCHEDULE_B_ERROR_KEYS,
+  SCHEDULE_C,
+  SCHEDULE_C_ERROR_KEYS,
+  SCHEDULE_D,
+  SCHEDULE_D_INPUT,
+  SCHEDULE_D_INPUT_ERROR_KEYS,
+  SCHEDULE_D_OUTPUT,
+  SCHEDULE_PENALTY,
+  SCHEDULE_SUMMARY
+}

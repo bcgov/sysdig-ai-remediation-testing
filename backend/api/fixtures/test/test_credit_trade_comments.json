@@ -1,0 +1,184 @@
+[
+  {
+    "fields": {
+      "email": "fs_air_liquide@test.com",
+      "username": "fs_air_liquide",
+      "_display_name": "Air Liquide User",
+      "first_name": "Test",
+      "last_name": "FS",
+      "organization": [
+        "Air Liquide Canada Inc."
+      ],
+      "keycloak_user_id": "fs_air_liquide"
+    },
+    "model": "api.user",
+    "pk": null
+  },
+  {
+    "fields": {
+      "role": [
+        "FSUser"
+      ],
+      "user": [
+        "fs_air_liquide"
+      ]
+    },
+    "model": "api.userrole",
+    "pk": null
+  },
+  {
+    "fields": {
+      "email": "fs_husky@test.com",
+      "username": "fs_husky",
+      "_display_name": "Husky User",
+      "first_name": "Test",
+      "last_name": "FS",
+      "organization": [
+        "Husky Oil Ltd."
+      ],
+      "keycloak_user_id": "fs_husky"
+    },
+    "model": "api.user",
+    "pk": null
+  },
+  {
+    "fields": {
+      "role": [
+        "FSUser"
+      ],
+      "user": [
+        "fs_husky"
+      ]
+    },
+    "model": "api.userrole",
+    "pk": null
+  },
+  {
+    "fields": {
+      "email": "test_fs_shell@test.com",
+      "username": "fs_shell",
+      "_display_name": "Test FS Shell",
+      "first_name": "Test",
+      "last_name": "FS",
+      "organization": [
+        "Shell Canada Products"
+      ],
+      "keycloak_user_id": "fs_shell"
+    },
+    "model": "api.user",
+    "pk": null
+  },
+  {
+    "fields": {
+      "role": [
+        "FSUser"
+      ],
+      "user": [
+        "fs_shell"
+      ]
+    },
+    "model": "api.userrole",
+    "pk": null
+  },
+  {
+    "model": "api.credittrade",
+    "pk": 200,
+    "fields": {
+      "create_timestamp": null,
+      "create_user": null,
+      "update_timestamp": null,
+      "update_user": null,
+      "status": [
+        "Accepted"
+      ],
+      "initiator": [
+        "Husky Oil Ltd."
+      ],
+      "respondent": [
+        "Air Liquide Canada Inc."
+      ],
+      "type": [
+        "Buy"
+      ],
+      "number_of_credits": 1000,
+      "fair_market_value_per_credit": "20.00",
+      "zero_reason": null,
+      "trade_effective_date": "2017-08-07"
+    }
+  },
+  {
+    "model": "api.credittradecomment",
+    "pk": 1,
+    "fields": {
+      "create_timestamp": null,
+      "create_user": [
+        "fs_air_liquide"
+      ],
+      "update_timestamp": null,
+      "update_user": null,
+      "credit_trade": 200,
+      "privileged_access": false,
+      "comment": "Test Comment 1"
+    }
+  },
+  {
+    "model": "api.credittradecomment",
+    "pk": 2,
+    "fields": {
+      "create_timestamp": null,
+      "create_user": [
+        "fs_air_liquide"
+      ],
+      "update_timestamp": null,
+      "update_user": null,
+      "credit_trade": 200,
+      "privileged_access": true,
+      "comment": "Test Comment (privileged)"
+    }
+  },
+  {
+    "model": "api.credittradecomment",
+    "pk": 3,
+    "fields": {
+      "create_timestamp": null,
+      "create_user": [
+        "gov_director"
+      ],
+      "update_timestamp": null,
+      "update_user": null,
+      "credit_trade": 200,
+      "privileged_access": false,
+      "comment": "Test Comment 4 (belongs to gov_director)"
+    }
+  },
+  {
+    "model": "api.credittradecomment",
+    "pk": 4,
+    "fields": {
+      "create_timestamp": null,
+      "create_user": [
+        "gov_director"
+      ],
+      "update_timestamp": null,
+      "update_user": null,
+      "credit_trade": 200,
+      "privileged_access": true,
+      "comment": "Test Comment 4 (privileged, belongs to gov_director)"
+    }
+  },
+  {
+    "model": "api.credittradecomment",
+    "pk": 5,
+    "fields": {
+      "create_timestamp": null,
+      "create_user": [
+        "fs_shell"
+      ],
+      "update_timestamp": null,
+      "update_user": null,
+      "credit_trade": 200,
+      "privileged_access": false,
+      "comment": "Test Comment 1 (belongs to fs_shell)"
+    }
+  }
+]

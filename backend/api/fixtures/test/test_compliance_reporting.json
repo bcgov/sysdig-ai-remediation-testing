@@ -1,0 +1,226 @@
+[
+  {
+    "fields": {
+      "fuel_supplier_status": "Draft",
+      "analyst_status": "Unreviewed",
+      "director_status": "Unreviewed",
+      "manager_status": "Unreviewed"
+    },
+    "model": "api.compliancereportworkflowstate",
+    "pk": 1
+  },
+  {
+    "fields": {
+      "fuel_supplier_status": "Submitted",
+      "analyst_status": "Unreviewed",
+      "director_status": "Unreviewed",
+      "manager_status": "Unreviewed"
+    },
+    "model": "api.compliancereportworkflowstate",
+    "pk": 2
+  },
+  {
+    "fields": {
+      "fuel_supplier_status": "Draft",
+      "analyst_status": "Unreviewed",
+      "director_status": "Unreviewed",
+      "manager_status": "Unreviewed"
+    },
+    "model": "api.compliancereportworkflowstate",
+    "pk": 3
+  },
+  {
+    "fields": {
+      "status": 1,
+      "type": [
+        "Compliance Report"
+      ],
+      "organization": [
+        "Test Org 1"
+      ],
+      "compliance_period": [
+        "2018"
+      ],
+      "create_timestamp": "2019-01-01",
+      "update_timestamp": "2019-01-01",
+      "root_report": 1,
+      "latest_report": 1,
+      "traversal": 1
+    },
+    "model": "api.compliancereport",
+    "pk": 1
+  },
+  {
+    "fields": {
+      "status": 2,
+      "type": [
+        "Exclusion Report"
+      ],
+      "organization": [
+        "Test Org 1"
+      ],
+      "compliance_period": [
+        "2018"
+      ],
+      "create_timestamp": "2019-01-01",
+      "update_timestamp": "2019-01-01",
+      "root_report": 2,
+      "latest_report": 2,
+      "traversal": 1
+    },
+    "model": "api.compliancereport",
+    "pk": 2
+  },
+  {
+    "fields": {
+      "status": 3,
+      "type": [
+        "Compliance Report"
+      ],
+      "organization": [
+        "Test Org 1"
+      ],
+      "compliance_period": [
+        "2019"
+      ],
+      "create_timestamp": "2019-01-01",
+      "update_timestamp": "2019-01-01",
+      "root_report": 3,
+      "latest_report": 3,
+      "traversal": 1
+    },
+    "model": "api.compliancereport",
+    "pk": 3
+  },
+  {
+    "fields": {
+      "role": [
+        "ComplianceReporting"
+      ],
+      "user": [
+        "fs_user_1"
+      ]
+    },
+    "model": "api.userrole",
+    "pk": null
+  },
+  {
+    "fields": {
+      "description": "Other",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.expecteduse",
+    "pk": 3
+  },
+  {
+    "fields": {
+      "the_type": "Received",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.notionaltransfertype",
+    "pk": 1
+  },
+  {
+    "fields": {
+      "provision": "Section 6 (5) (d) (ii) (B)",
+      "description": "AlternativeMethod",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.provisionoftheact",
+    "pk": 1
+  },
+  {
+    "fields": {
+      "provision": "Section 6 (5) (d) (ii) (A)",
+      "description": "GHGenius modelled",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.provisionoftheact",
+    "pk": 3
+  },
+  {
+    "fields": {
+      "provision": "Section 6 (5) (c)",
+      "description": "Fuel Code Method",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.provisionoftheact",
+    "pk": 2
+  },
+  {
+    "fields": {
+      "the_type": "Carbon Intensity",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.carbonintensitydeterminationtype",
+    "pk": 1
+  },
+  {
+    "fields": {
+      "the_type": "Fuel Code",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.carbonintensitydeterminationtype",
+    "pk": 2
+  },
+  {
+    "fields": {
+      "the_type": "Default Carbon Intensity",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.carbonintensitydeterminationtype",
+    "pk": 3
+  },
+  {
+    "fields": {
+      "the_type": "GHGenius",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.carbonintensitydeterminationtype",
+    "pk": 4
+  },
+  {
+    "fields": {
+      "the_type": "Alternative",
+      "display_order": 99,
+      "effective_date": "2017-01-01"
+    },
+    "model": "api.carbonintensitydeterminationtype",
+    "pk": 5
+  },
+  {
+    "fields": {
+      "determination_type": ["Carbon Intensity"],
+      "provision_act": 1,
+      "fuel": ["CNG"]
+    },
+    "model": "api.approvedfuelprovision",
+    "pk": 500
+  },
+  {
+    "fields": {
+      "determination_type": ["GHGenius"],
+      "provision_act": 3,
+      "fuel": ["LNG"]
+    },
+    "model": "api.approvedfuelprovision"
+  },
+  {
+    "fields": {
+      "determination_type": ["Carbon Intensity"],
+      "provision_act": 1,
+      "fuel": ["LNG"]
+    },
+    "model": "api.approvedfuelprovision",
+    "pk": 500
+  }
+]

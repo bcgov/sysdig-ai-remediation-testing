@@ -1,0 +1,33 @@
+[{
+  "fields": {
+    "category": ["Biodiesel"],
+    "density": "35.40",
+    "effective_date": "2017-01-01"
+  },
+  "model": "api.energydensity",
+  "pk": null
+}, {
+  "fields": {
+    "category": ["Hydrogen"],
+    "density": "141.24",
+    "effective_date": "2017-01-01"
+  },
+  "model": "api.energydensity",
+  "pk": null
+}, {
+  "fields": {
+    "category": ["LNG"],
+    "density": "52.46",
+    "effective_date": "2017-01-01"
+  },
+  "model": "api.energydensity",
+  "pk": null
+}, {
+  "fields": {
+    "category": ["Propane"],
+    "density": "25.47",
+    "effective_date": "2017-01-01"
+  },
+  "model": "api.energydensity",
+  "pk": null
+}]

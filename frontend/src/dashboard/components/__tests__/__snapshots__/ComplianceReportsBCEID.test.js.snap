@@ -1,0 +1,143 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`ComplianceReportsBCEID Should render the component 1`] = `
+<div
+  className="dashboard-fieldset compliance-exclusion-reports"
+>
+  <h1>
+    Compliance Reporting
+  </h1>
+  user
+   has:
+  <div>
+    <br />
+    <div
+      className="value"
+    >
+      0
+    </div>
+    <div
+      className="content"
+    >
+      <button
+        onClick={[Function]}
+        type="button"
+      >
+        Report(s) in progress
+      </button>
+    </div>
+    <p>
+      <br />
+    </p>
+  </div>
+  <div>
+    <div
+      className="content"
+    >
+      <h2>
+        View all reports:
+      </h2>
+      <div>
+        <button
+          onClick={[Function]}
+          type="button"
+        >
+          Current compliance period
+        </button>
+         | 
+        <button
+          onClick={[Function]}
+          type="button"
+        >
+          All/historical
+        </button>
+      </div>
+    </div>
+    <p>
+      <br />
+    </p>
+  </div>
+  <div
+    className="add-button"
+  >
+     
+    <button
+      onClick={[Function]}
+      type="button"
+    >
+      Start a new compliance report
+    </button>
+  </div>
+</div>
+`;
+
+exports[`ComplianceReportsBCEID Should render the component with complianceReports and creditTransfers 1`] = `
+<div
+  className="dashboard-fieldset compliance-exclusion-reports"
+>
+  <h1>
+    Compliance Reporting
+  </h1>
+  user
+   has:
+  <div>
+    <br />
+    <div
+      className="value"
+    >
+      2
+    </div>
+    <div
+      className="content"
+    >
+      <button
+        onClick={[Function]}
+        type="button"
+      >
+        Report(s) in progress
+      </button>
+    </div>
+    <p>
+      <br />
+    </p>
+  </div>
+  <div>
+    <div
+      className="content"
+    >
+      <h2>
+        View all reports:
+      </h2>
+      <div>
+        <button
+          onClick={[Function]}
+          type="button"
+        >
+          Current compliance period
+        </button>
+         | 
+        <button
+          onClick={[Function]}
+          type="button"
+        >
+          All/historical
+        </button>
+      </div>
+    </div>
+    <p>
+      <br />
+    </p>
+  </div>
+  <div
+    className="add-button"
+  >
+     
+    <button
+      onClick={[Function]}
+      type="button"
+    >
+      Start a new compliance report
+    </button>
+  </div>
+</div>
+`;

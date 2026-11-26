@@ -1,0 +1,504 @@
+@import './variables.scss';
+@import './mixins.scss';
+
+.page-compliance-reporting {
+  h2 {
+    margin-top: 2rem;
+  }
+
+  > div.row {
+    margin-left: -15px;
+    margin-right: -15px;
+
+    .ReactTable {
+      margin-bottom: 2rem;
+
+      .has-revised-value svg, .spacer {
+        color: $blue;
+        display: inline-block;
+        width: 2.5rem;
+      }
+    }
+  }
+
+  .complianceReportListTable {
+    .rt-tbody .rt-tr-group:hover .rt-tr {
+      background: $yellow !important;
+    }
+
+    .rt-tbody .rt-tr-group .rt-tr-group {
+      border-bottom: 0;
+    }
+
+    .rt-tbody > .rt-tr-group:not(:last-of-type) {
+      border-bottom: 1px solid $border-grey;
+    }
+  }
+
+  .rt-resizable-header-content {
+    height: 100%;
+
+    .header-compliance-period, .header-fuel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      justify-content: center;
+    }
+  }
+
+  .col-compliance-period, .col-diesel, .col-gasoline, .col-density {
+    text-align: right;
+  }
+
+  .col-date, .col-compliance-year {
+    text-align: center;
+  }
+
+  .right-toolbar-container .actions-container {
+    margin-bottom: 1rem;
+
+    #new-compliance-report, #new-exclusion-report {
+      margin: 0;
+    }
+  }
+
+  .unit-of-measure {
+    border-top: 1px solid $border-grey;
+  }
+  .compliance-filters-parent {
+    background-color: #f2f2f2;
+    margin-bottom: 20px;
+    padding: 20px;
+    .compliance-filters-rowOne {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .compliance-selectedYear {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+
+        p {
+          margin-bottom: 0;
+          font-size: 16px;
+        }
+
+        select {
+          width: 123px;
+          height: 38px;
+        }
+      }
+      .compliance-inputSelect {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+
+        p {
+          margin-bottom: 0;
+          font-size: 17px;
+        }
+
+        >div {
+          position: relative;
+
+          input {
+            width: 209px;
+            height: 38px;
+          }
+
+          >ul {
+            list-style-type: none;
+            background-color: #646464;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 1;
+            padding: 0;
+            overflow: auto;
+            max-height: 200px;
+            border-radius: 0 0 5px 5px;
+
+            li {
+              padding: 10px;
+              cursor: pointer;
+              color: #fff;
+            }
+          }
+        }
+      }
+      .compliance-checkboxSelect {
+        display: flex;
+        align-items: center;
+
+        p {
+          margin-bottom: 0;
+          font-size: 16px;
+        }
+
+        input {
+          margin: 0 10px 0px 20px;
+        }
+      }
+      .clearFilter {
+        padding: 6px 29px;
+        background-color: #fff;
+        color: #036;
+        border: 2px solid #036;
+        font-size: 18px;
+        font-weight: normal;
+      }
+    }
+    .compliance-filters-rowTwo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+
+      .status {
+        border: 1px solid #494949;
+        padding: 3px 35px;
+        background-color: #fff;
+        border-radius: 15px;
+        cursor: pointer;
+
+        &.status-active {
+          background-color: #568260;
+          color: #fff;
+        }
+      }
+    }
+  }
+}
+
+.cog-icon{
+    color: #fcba19;
+    display: inline-block;
+    font-size: 3.6rem;
+    position: absolute;
+    text-align: center;
+    vertical-align: top;
+    width: 7rem;
+    top: 4rem;
+}
+
+#supplementalReasonInput {
+  width: 100%;
+  overflow: scroll;
+  resize: none;
+}
+
+#deltas {
+
+  .history-container {
+
+    display: flex;
+    flex-direction: row;
+
+    .history-list {
+      flex: 1;
+      min-height: 50vh;
+      max-width: 15% !important;
+      min-width: 15% !important;
+
+      /* Only show on huge screens */
+      @media only screen and (max-width: 1920px) {
+        display: none;
+      }
+
+      .panel-body {
+        height: 100%;
+        border-right: 2px solid $border-grey;
+      }
+
+      ul {
+
+        list-style-type: none;
+        display: block;
+        padding: 0;
+        margin: 0;
+        border: 1px solid $border-grey;
+        overflow: scroll;
+
+        li {
+          padding: 0.5rem 0.25rem;
+
+          a {
+            cursor: pointer;
+          }
+
+          &:hover {
+            background: $yellow !important;
+          }
+
+          &.active {
+            font-weight: bold !important;
+          }
+
+          .history {
+            border-bottom: 2px solid $border-grey;
+            padding-bottom: 1rem;
+          }
+
+          &:nth-child(odd) {
+            background: $white;
+          }
+
+          &:nth-child(even) {
+            background: $lighter-grey;
+          }
+
+          &:not(:last-child) {
+            border-bottom: 1px solid $border-grey;
+          }
+        }
+      }
+
+    }
+
+    .history-content {
+      flex: 1;
+
+    }
+  }
+}
+
+.page-compliance-reporting-details {
+  .compliance-reporting-details {
+    margin-left: -15px;
+    margin-right: -15px;
+
+    label {
+      font-weight: normal;
+
+      div.value {
+        font-weight: bold;
+        min-height: 2.5rem;
+        padding: 0.5rem 1rem;
+      }
+    }
+  }
+}
+
+.page-admin-compliance-reporting-details {
+  label {
+    font-weight: normal;
+    width: 100%;
+
+    div.value {
+      font-weight: bold;
+      min-height: 2.5rem;
+      padding: 0.5rem 1rem;
+    }
+  }
+
+  .border-box {
+    border: 1px solid $border-grey;
+    border-radius: 5px;
+    margin-left: 15px;
+    margin-right: 15px;
+
+    &.row {
+      margin-bottom: 15px;
+      padding-top: 15px;
+    }
+
+    label {
+      margin-bottom: 0;
+    }
+  }
+
+  .btn-container {
+    position: relative;
+    text-align: right;
+    z-index: 100;
+  }
+
+  .compliance-period {
+    font-size: 1.75rem;
+  }
+
+  .main-form {
+    margin-left: -15px;
+    margin-right: -15px;
+
+    .row .row {
+      margin-left: -15px;
+      margin-right: -15px;
+    }
+  }
+}
+
+.page-compliance-reporting-intro {
+  h1 {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin: 0 0 1rem;
+    text-align: center;
+    text-decoration: underline;
+  }
+
+  h2 {
+    font-size: 2rem;
+    font-weight: bold;
+    margin: 0 0 3rem;
+    text-align: center;
+  }
+
+  h3 {
+    font-weight: bold;
+    margin-top: 3rem;
+  }
+
+  p {
+    margin: 0 0 2rem;
+  }
+}
+
+#citabs {
+  .col-date {
+    text-align: right;
+  }
+
+  .nav-tabs {
+    margin: 0 -3rem 2rem;
+    padding: 0 3rem;
+  }
+}
+
+table.supplementalTable {
+  width: 100%;
+  padding-left: 2rem;
+  padding-right: 2rem;
+
+  th {
+    text-align: center;
+    font-size: 120%;
+  }
+
+  td {
+    font-size: 120%;
+  }
+}
+
+.report-history-panel {
+
+  &.indented {
+    margin-left: 1rem;
+  }
+
+  .title {
+    text-decoration: underline;
+    color: $link-color;
+    font-weight: bold;
+    margin-bottom: 0.2rem;
+  }
+
+  .panel-body {
+    &:hover {
+      background: $yellow !important;
+    }
+  }
+}
+
+.dashboard-fieldset {
+  .content {
+    h2,
+    ~ p {
+      margin: 0;
+    }
+  }
+  &.user-settings {
+    .user-sub-head {
+      padding-left: 7rem;
+    }
+    .user-settings-content {
+      position: relative;
+      padding: 0 4rem 0 7rem;
+      .content {
+        margin: 0;
+        position: initial;
+      }
+      .value {
+        left: -12px;
+        top: 42px;
+      }
+      .icon {
+        right: 0;
+        top: 0;
+      }
+    }
+  }
+  &.organization-details {
+    padding-left: 3rem;
+    .organization-details-content {
+      position: relative;
+      padding-right: 7rem;
+      .content {
+        padding: 0;
+      }
+      .cog-icon {
+        position: absolute;
+        right: 0;
+        top: 0;
+        svg {
+          font-size: 7rem;
+        }
+      }
+    }
+  }
+  &.compliance-exclusion-reports,
+  &.credit-transactions {
+    .value {
+      top: 14px;
+    }
+    > div {
+      > p {
+        margin: 0;
+      }
+    }
+  }
+  &.administration-reports,
+  &.administration-content{
+    .icon{
+      left: 0rem !important;
+    }
+    &.administration {
+      .administration-content {
+        .icon {
+          right: 0;
+          left: initial !important;
+          top: 0;
+        }
+        .content {
+          margin-left: 0;
+          margin-right: 7rem;
+        }
+      }
+    }
+  }
+  &.compliance-exclusion-value,
+  &.credit-transactions-reports {
+    .value {
+      top: -10px;
+    }
+  }
+  &.file-submissions,
+  &.file-submissions-value {
+    .value {
+      top: -10px;
+    }
+  }
+  &.fuel-codes,
+  &.fuel-codes-value {
+    .value {
+      top: -10px;
+    }
+  }
+  &.compliance-fieldset,
+  &.compliance-fieldset-value {
+    .value {
+      top: -10px;
+    }
+  }
+}
