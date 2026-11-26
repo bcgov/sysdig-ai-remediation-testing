@@ -135,13 +135,6 @@ REST_FRAMEWORK = {
         'django_filters.rest_framework.DjangoFilterBackend',)
 }
 
-# Sandbox only: bypass Keycloak (see api/mock_authentication.py)
-MOCK_AUTH_ENABLED = os.getenv('MOCK_AUTH_ENABLED', 'False') == 'True'
-MOCK_AUTH_USERNAME = os.getenv('MOCK_AUTH_USERNAME', 'analyst')
-if MOCK_AUTH_ENABLED:
-    REST_FRAMEWORK['DEFAULT_AUTHENTICATION_CLASSES'] = (
-        'api.mock_authentication.MockUserAuthentication',)
-
 ROOT_URLCONF = 'tfrs.urls'
 
 TEMPLATES = [

@@ -1,5 +1,5 @@
 # TFRS sandbox runtime for namespace c9ba43-dev. Internal only: no Routes are
-# defined because the backend runs with MOCK_AUTH_ENABLED (no real auth).
+# defined because the backend runs the sandbox overlay with mock auth (no real auth).
 # Create the secret first (see README.md); credentials are never committed.
 apiVersion: v1
 kind: List
@@ -150,7 +150,7 @@ items:
                   python manage.py load_ops_data api/fixtures/development/dockerized.py &&
                   exec gunicorn wsgi --config gunicorn.cfg.py
               env:
-                - {name: MOCK_AUTH_ENABLED, value: "True"}
+                - {name: DJANGO_SETTINGS_MODULE, value: tfrs.sandbox_settings}
                 - {name: MOCK_AUTH_USERNAME, value: analyst}
                 - {name: DATABASE_ENGINE, value: postgresql}
                 - {name: DATABASE_SERVICE_NAME, value: tfrs-db}
@@ -214,4 +214,8 @@ items:
               resources:
                 requests: {cpu: 20m, memory: 32Mi}
                 limits: {cpu: 200m, memory: 128Mi}
+              volumeMounts:
+                - {name: features, mountPath: /app/static/js/config/features.js, subPath: features.js}
+          volumes:
+            - {name: features, configMap: {name: tfrs-frontend-config}}
   - {apiVersion: v1, kind: Service, metadata: {name: tfrs-frontend}, spec: {selector: {app: tfrs-sandbox, component: frontend}, ports: [{port: 8080}]}}

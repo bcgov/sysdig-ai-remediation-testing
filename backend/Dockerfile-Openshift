@@ -1,5 +1,5 @@
 # Use an official Python runtime as a parent image
-FROM artifacts.developer.gov.bc.ca/docker-remote/python:3.9.20-bookworm
+FROM artifacts.developer.gov.bc.ca/docker-remote/python:3.9.20-bullseye
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1

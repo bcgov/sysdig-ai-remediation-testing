@@ -1,8 +1,28 @@
 # TFRS sandbox (c9ba43-dev)
 
 Internal sandbox copy of [bcgov/tfrs](https://github.com/bcgov/tfrs) used to test
-agentic vulnerability remediation. It is intentionally kept on old dependency
-versions. It has **mock authentication** and **no Routes**: never expose it.
+agentic vulnerability remediation. The tree outside `openshift-sandbox/` is
+identical to upstream tfrs (dependencies intentionally left old). All sandbox
+changes live in `openshift-sandbox/overlay/` and are applied only at build time.
+
+**Mock authentication, no Routes: never expose it.** Anyone who can reach the
+backend or the frontend `/api` proxy is signed in as the `analyst` user. Real
+sign-in (BC Pathfinder SSO) is not possible until the SSO client registers the
+sandbox redirect URI.
+
+## Overlay (build-time only)
+
+| File | Purpose |
+|------|---------|
+| `backend/tfrs/sandbox_settings.py` | Selected with `DJANGO_SETTINGS_MODULE=tfrs.sandbox_settings`. Swaps Keycloak for mock auth, makes `@never_cache` work on viewset methods (Django 4.2 returns 500 on `/api/notifications` otherwise), logs 500 tracebacks. |
+| `backend/api/mock_authentication.py` | Mock authenticator (`X-Mock-User` impersonates a fixture user). |
+| `backend/Dockerfile-Openshift` | Base `python:3.9.20-bookworm` (the bullseye apt repo returns 404). |
+| `frontend/src/store/authenticationState.js` | Fake Keycloak object when `tfrs_config.mock_auth` is true. |
+| `frontend/nginx.conf` | Proxies `/api/` and `/health` to `tfrs-backend:8080`. |
+| `features.sandbox.js` | Runtime config (`api_base: '/api'`, `mock_auth: true`), mounted from ConfigMap `tfrs-frontend-config`. |
+
+MinIO uses `bitnamilegacy/minio` (the artifactory mirror has no `minio/minio`).
+Upstream `.github/` workflows were not copied.
 
 ## Deploy
 
@@ -15,27 +35,25 @@ oc create secret generic tfrs-sandbox `
   --from-literal=minio-secret=<random> --from-literal=django-secret=<random>
 
 oc apply -f openshift-sandbox/builds.yaml
-oc start-build tfrs-smtp     --from-dir=smtplogger
-oc start-build tfrs-backend  --from-dir=backend
-oc start-build tfrs-frontend --from-dir=frontend
+oc create configmap tfrs-frontend-config `
+  --from-file=features.js=openshift-sandbox/overlay/features.sandbox.js
+powershell -ExecutionPolicy Bypass -File openshift-sandbox/build.ps1 -Component all
 oc apply -f openshift-sandbox/tfrs-sandbox.yaml
 ```
 
-## Verify
+Rebuild one component with `build.ps1 -Component backend|frontend|smtp`, then
+`oc rollout restart deploy/tfrs-<component>`. Data volumes are `emptyDir`, so
+data resets on pod restart (fixture users and organizations are reloaded).
 
-Run from inside the cluster (`oc exec deploy/tfrs-backend -- python ...`):
+## View it
 
-- `GET /health` returns 200.
-- `GET /api/users/current` with any `Authorization: Bearer x` returns the
-  `analyst` fixture user (set `X-Mock-User` to impersonate another fixture user).
-- db, redis, rabbit, minio and smtp services accept TCP connections.
-- `tfrs-frontend:8080/` returns 200. The Keycloak login does not work here.
+```powershell
+oc port-forward svc/tfrs-frontend 18080:8080 -n c9ba43-dev
+```
 
-## Changes from upstream
+Open <http://localhost:18080>.
 
-- `backend/api/mock_authentication.py` and a `MOCK_AUTH_ENABLED` switch in
-  `backend/tfrs/settings.py` replace Keycloak (off unless the env var is `True`).
-- `backend/Dockerfile-Openshift`: base `python:3.9.20-bullseye` to
-  `python:3.9.20-bookworm` (bullseye apt security repo returns 404).
-- MinIO uses `bitnamilegacy/minio` (the artifactory mirror has no `minio/minio`).
-- Upstream `.github/` workflows were not copied.
+## Known upstream behaviour
+
+- Real SSO login does not work in the sandbox.
+- Home page notifications failed on Django 4.2 upstream; fixed by the overlay only.
