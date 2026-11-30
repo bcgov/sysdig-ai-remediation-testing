@@ -20,7 +20,6 @@
     limitations under the License.
 """
 from django.urls import include, re_path
-from rest_framework.documentation import include_docs_urls
 from rest_framework.routers import DefaultRouter
 
 from api.viewsets.Autocomplete import AutocompleteViewSet
@@ -92,7 +91,8 @@ if FUEL_CODES_API['ENABLED'] or TESTING:
 if CREDIT_CALCULATION_API['ENABLED'] or TESTING:
     ROUTER.register(
         r'credit_calculation/carbon_intensity_limits',
-        CarbonIntensityLimitViewSet
+        CarbonIntensityLimitViewSet,
+        basename='carbonintensitylimit'
     )
     ROUTER.register(
         r'credit_calculation/default_carbon_intensities',
@@ -137,8 +137,6 @@ if EXCLUSION_REPORTS_API['ENABLED'] or TESTING:
     )
 
 urlpatterns = [
-    # Swagger documentation
-    re_path(r'^doc/', include_docs_urls(title='TFRS API Documentation')),
     re_path(r'^', include(ROUTER.urls))
 ]
 

@@ -14,6 +14,11 @@ from django.views.decorators import cache as _django_cache  # noqa: E402
 _orig_never_cache = _django_cache.never_cache
 _django_cache.never_cache = lambda view: method_decorator(_orig_never_cache)(view)
 
+# nose 1.3.7 imports `imp`, removed in Python 3.12. django_nose is only the test
+# runner, so drop it from the sandbox (not needed at runtime).
+INSTALLED_APPS = [a for a in INSTALLED_APPS if a != 'django_nose']  # noqa: F405
+TEST_RUNNER = 'django.test.runner.DiscoverRunner'
+
 LOGGING = {  # surface tracebacks for HTTP 500s in `oc logs`
     'version': 1,
     'disable_existing_loggers': False,
