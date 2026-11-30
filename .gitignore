@@ -107,3 +107,4 @@ node_modules/
 
 .sql.gz
 *.sql
+openshift-sandbox/baseline.json

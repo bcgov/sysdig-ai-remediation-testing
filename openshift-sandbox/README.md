@@ -45,6 +45,21 @@ Rebuild one component with `build.ps1 -Component backend|frontend|smtp`, then
 `oc rollout restart deploy/tfrs-<component>`. Data volumes are `emptyDir`, so
 data resets on pod restart (fixture users and organizations are reloaded).
 
+## Verify a patch did not break the app
+
+```powershell
+# Before the patch is deployed (saves a content/shape snapshot):
+powershell -ExecutionPolicy Bypass -File openshift-sandbox/smoke.ps1 -Save baseline.json
+# After the patched image is deployed:
+powershell -ExecutionPolicy Bypass -File openshift-sandbox/smoke.ps1 -Compare baseline.json
+```
+
+`smoke.ps1` checks 13 API endpoints (status plus response shape and counts), the
+frontend and `/health`, an organization create/list/cleanup round trip, `manage.py check`,
+pending migrations, and TCP reachability of db, redis, rabbit, minio and smtp.
+Exit code 1 means a regression. Use `-Save` only on a known-good deployment.
+It does not exercise document upload, email delivery or Celery tasks.
+
 ## View it
 
 ```powershell
