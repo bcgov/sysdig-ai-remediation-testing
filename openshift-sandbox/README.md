@@ -54,11 +54,13 @@ powershell -ExecutionPolicy Bypass -File openshift-sandbox/smoke.ps1 -Save basel
 powershell -ExecutionPolicy Bypass -File openshift-sandbox/smoke.ps1 -Compare baseline.json
 ```
 
-`smoke.ps1` checks 13 API endpoints (status plus response shape and counts), the
+`smoke.ps1` checks 14 API endpoints (status plus response shape and counts), the
 frontend and `/health`, an organization create/list/cleanup round trip, `manage.py check`,
-pending migrations, and TCP reachability of db, redis, rabbit, minio and smtp.
-Exit code 1 means a regression. Use `-Save` only on a known-good deployment.
-It does not exercise document upload, email delivery or Celery tasks.
+pending migrations, TCP reachability of db, redis, rabbit, minio and smtp, a MinIO
+presigned upload/download round trip, an SMTP send, and a Celery broker connect and
+publish. Exit code 1 means a regression. Use `-Save` only on a known-good deployment.
+It does not run Celery workers (none are deployed), so task execution is untested, and
+it does not click through the frontend.
 
 ## View it
 

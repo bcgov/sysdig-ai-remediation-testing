@@ -33,7 +33,7 @@ function Get-Shape($o) {
 $results = [ordered]@{}
 $endpoints = 'users/current', 'notifications', 'notifications/count', 'organizations', 'organizations/mine',
   'organizations/types', 'organizations/statuses', 'organizations/actions_types', 'credit_trades',
-  'compliance_reports', 'documents', 'fuel_codes', 'roles'
+  'compliance_reports', 'documents', 'documents/upload_url', 'fuel_codes', 'roles'
 foreach ($e in $endpoints) {
   try {
     $r = Invoke-WebRequest "$base/api/$e" -UseBasicParsing -Headers $h -TimeoutSec 60
@@ -70,6 +70,32 @@ except Exception: print('migrations=applied')
 for n,h,p in [('db','tfrs-db',5432),('redis','tfrs-redis',6379),('rabbit','tfrs-rabbit',5672),('minio','tfrs-minio',9000),('smtp','tfrs-smtp',2500)]:
     try: socket.create_connection((h,p),3).close(); print(n+'=up')
     except Exception: print(n+'=DOWN')
+import uuid,urllib.request,smtplib
+from django.conf import settings
+try:
+    from minio import Minio
+    M=settings.MINIO
+    m=Minio(M['ENDPOINT'],access_key=M['ACCESS_KEY'],secret_key=M['SECRET_KEY'],secure=M['USE_SSL'])
+    n=uuid.uuid4().hex; data=b'smoke-'+n.encode()
+    put=m.presigned_put_object(M['BUCKET_NAME'],n); get=m.presigned_get_object(M['BUCKET_NAME'],n)
+    urllib.request.urlopen(urllib.request.Request(put,data=data,method='PUT'),timeout=10)
+    ok=urllib.request.urlopen(get,timeout=10).read()==data
+    m.remove_object(M['BUCKET_NAME'],n); print('minio_upload='+('roundtrip-ok' if ok else 'MISMATCH FAIL'))
+except Exception as e: print('minio_upload=FAIL '+type(e).__name__)
+try:
+    E=settings.EMAIL
+    with smtplib.SMTP(host=E['SMTP_SERVER_HOST'],port=E['SMTP_SERVER_PORT'],timeout=10) as s:
+        s.sendmail('smoke@test.local','dev@test.local','Subject: smoke\r\n\r\nbody')
+    print('email_send=ok')
+except Exception as e: print('email_send=FAIL '+type(e).__name__)
+try:
+    from tfrs.celery_config import app as capp
+    import kombu
+    cn=capp.connection(); cn.ensure_connection(max_retries=1,timeout=10)
+    with capp.producer_pool.acquire(block=True) as p:
+        p.publish({'smoke':1},routing_key='smoke-queue',declare=[kombu.Queue('smoke-queue',durable=False,auto_delete=True)])
+    cn.release(); print('celery_broker_publish=ok')
+except Exception as e: print('celery_broker_publish=FAIL '+type(e).__name__)
 '@
 $out = $py | oc exec -i deploy/tfrs-backend -n $Namespace -- sh -c 'cd /app; DJANGO_SETTINGS_MODULE=tfrs.sandbox_settings python - 2>/dev/null'
 foreach ($l in $out) { if ($l -match '^(\w+)=(.+)$') { $results["internal $($Matches[1])"] = $Matches[2] } }

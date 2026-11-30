@@ -96,6 +96,7 @@ items:
               env:
                 - {name: MINIO_ROOT_USER, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: minio-access}}}
                 - {name: MINIO_ROOT_PASSWORD, valueFrom: {secretKeyRef: {name: tfrs-sandbox, key: minio-secret}}}
+                - {name: MINIO_DEFAULT_BUCKETS, value: tfrs.documents}
                 - {name: HOME, value: /tmp}
               ports: [{containerPort: 9000}]
               resources:
