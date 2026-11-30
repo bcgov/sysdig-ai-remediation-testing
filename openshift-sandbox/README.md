@@ -16,7 +16,7 @@ sandbox redirect URI.
 |------|---------|
 | `backend/tfrs/sandbox_settings.py` | Selected with `DJANGO_SETTINGS_MODULE=tfrs.sandbox_settings`. Swaps Keycloak for mock auth, makes `@never_cache` work on viewset methods (Django 4.2 returns 500 on `/api/notifications` otherwise), logs 500 tracebacks. |
 | `backend/api/mock_authentication.py` | Mock authenticator (`X-Mock-User` impersonates a fixture user). |
-| `backend/Dockerfile-Openshift` | Base `python:3.9.20-bookworm` (the bullseye apt repo returns 404). |
+| `backend/Dockerfile-Openshift` | Base `python:3.12-bookworm` (the bullseye apt repo returns 404; Django 5.2 needs Python 3.10+), plus `apt-get upgrade` for OS patches. |
 | `frontend/src/store/authenticationState.js` | Fake Keycloak object when `tfrs_config.mock_auth` is true. |
 | `frontend/nginx.conf` | Proxies `/api/` and `/health` to `tfrs-backend:8080`. |
 | `features.sandbox.js` | Runtime config (`api_base: '/api'`, `mock_auth: true`), mounted from ConfigMap `tfrs-frontend-config`. |
