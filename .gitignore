@@ -108,3 +108,4 @@ node_modules/
 .sql.gz
 *.sql
 openshift-sandbox/baseline.json
+openshift-sandbox/mock-jira/tickets.json
