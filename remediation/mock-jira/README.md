@@ -13,7 +13,7 @@ Tools: `create_issue`, `read_issue`, `search_issues`, `update_issue`, `get_trans
 Register in `~/.copilot/mcp-config.json` under `mcpServers` (restart the CLI after code changes):
 
 ```json
-"mock-jira": { "type": "local", "command": "node", "args": ["<repo>/openshift-sandbox/mock-jira/server.mjs"], "tools": ["*"] }
+"mock-jira": { "type": "local", "command": "node", "args": ["<repo>/remediation/mock-jira/server.mjs"], "tools": ["*"] }
 ```
 
 Web UI (board, issue list with a JQL box, Jira-style ticket page with details/comments/history, and `GET /rest/api/2/issue/KEY` and `/rest/api/2/search`): `node ui.mjs` then http://localhost:8099 (`MOCK_JIRA_PORT` to change).

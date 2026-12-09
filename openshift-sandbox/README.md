@@ -1,9 +1,10 @@
 # TFRS sandbox (c9ba43-dev)
 
 Internal sandbox copy of [bcgov/tfrs](https://github.com/bcgov/tfrs) used to test
-agentic vulnerability remediation. The tree outside `openshift-sandbox/` is
+agentic vulnerability remediation. The upstream sources are in `tfrs/` and are
 identical to upstream tfrs (dependencies intentionally left old). All sandbox
 changes live in `openshift-sandbox/overlay/` and are applied only at build time.
+The remediation tooling is in `../remediation/`; see the root README.
 
 **Mock authentication, no Routes: never expose it.** Anyone who can reach the
 backend or the frontend `/api` proxy is signed in as the `analyst` user. Real
@@ -23,6 +24,10 @@ sandbox redirect URI.
 
 MinIO uses `bitnamilegacy/minio` (the artifactory mirror has no `minio/minio`).
 Upstream `.github/` workflows were not copied.
+
+## Patch testing
+
+See `../remediation/WORKFLOW.md` for the full remediation and verification flow.
 
 ## Deploy
 

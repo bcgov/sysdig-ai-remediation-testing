@@ -25,7 +25,7 @@ if (-not (Test-Up)) {
 
 function Get-Shape($o) {
   if ($null -eq $o) { return 'null' }
-  if ($o -is [System.Array]) { return "list[$($o.Count)]" + $(if ($o.Count) { ':' + (Get-Shape $o[0]) } else { '' }) }
+  if ($o -is [System.Array]) { return 'list' + $(if ($o.Count) { ':' + (Get-Shape $o[0]) } else { '' }) }
   if ($o -is [pscustomobject]) { return '{' + (($o.PSObject.Properties.Name | Sort-Object) -join ',') + '}' }
   return $o.GetType().Name
 }
