@@ -2,10 +2,10 @@ param(
     [ValidateSet('backend', 'frontend', 'smtp', 'all')][string]$Component = 'all',
     [string]$Namespace = 'c9ba43-dev'
 )
-# Builds sandbox images from the unmodified tfrs sources plus openshift-sandbox/overlay.
+# Builds sandbox images from the unmodified sources in ../tfrs plus openshift-sandbox/overlay.
 # The repo tree itself stays identical to upstream tfrs.
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
+$root = Join-Path (Split-Path $PSScriptRoot -Parent) 'tfrs'
 $overlay = Join-Path $PSScriptRoot 'overlay'
 
 function Build($name, $src) {

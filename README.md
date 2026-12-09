@@ -1,123 +1,65 @@
-# TFRS
-Transportation Fuels Reporting System
+# Agentic vulnerability remediation, tested on tfrs
 
-[![Lifecycle:Stable](https://img.shields.io/badge/Lifecycle-Stable-97ca00)](https://www2.gov.bc.ca/gov/content/industry/electricity-alternative-energy/transportation-energies/renewable-low-carbon-fuels/transportation-fuels-reporting-system)
+A repeatable test bed for the Crow + Raven + Sysdig remediation workflow: find a
+vulnerable image in Sysdig, open a fix PR, track it in a ticket, then prove the fix
+did not break the app and the CVE is gone.
 
-## Usage
-Facilitates online Fuel Reporting and Low Carbon Fuel credit transfers supporting BC's market-based approach to avoiding lifecycle GHG emissions from transportation fuel.  
+## Layout
 
-- Fuel suppliers buy and sell low carbon fuel credits
-- Government approves credit transfers and tracks balances
-- Government awards credits for infrastructure projects
-- Government validates credits from the supply of low carbon fuels
+| Folder | What it is |
+|--------|-----------|
+| `tfrs/` | The system under test: an unmodified copy of [bcgov/tfrs](https://github.com/bcgov/tfrs), dependencies intentionally old. |
+| `openshift-sandbox/` | Deploys tfrs to OpenShift (klab, `c9ba43-dev`): build and deploy manifests, build-time overlay (mock auth), `smoke.ps1` regression check. See its README. |
+| `remediation/` | The remediation tooling: mock Jira (`mock-jira/`), the post-patch gate (`verify-patch.ps1`), and the workflow diagram (`WORKFLOW.md`). |
 
-## Project Status
-* Develop Pipeline: [![Build Status](https://jenkins-basic-mem-tfrs-tools-tools.pathfinder.gov.bc.ca/buildStatus/icon?job=mem-tfrs-tools%2Fdevelop-pipeline)](https://jenkins-basic-mem-tfrs-tools-tools.pathfinder.gov.bc.ca/job/mem-tfrs-tools/job/develop-pipeline/)
-* Master Pipeline: [![Build Status](https://jenkins-basic-mem-tfrs-tools-tools.pathfinder.gov.bc.ca/buildStatus/icon?job=mem-tfrs-tools%2Fmaster-pipeline)](https://jenkins-basic-mem-tfrs-tools-tools.pathfinder.gov.bc.ca/job/mem-tfrs-tools/job/master-pipeline/)
+The remediation side never depends on tfrs internals; it needs only an image in Sysdig, a
+repo to patch, a ticketing MCP and a smoke script.
 
+## The workflow
 
-To see the status of feature development please refer to the [features](https://github.com/bcgov/tfrs/wiki/features/) page on the project wiki
+1. **Baseline:** `smoke.ps1 -Save` records how the app behaves before a patch.
+2. **Investigate:** `/sysdig-investigate` ranks vulnerable images.
+3. **Remediate:** `/sysdig-remediate <image> (ticket: TFRS-1)` analyses CVEs and safe fix versions, opens a fork PR, and files or updates a mock-Jira ticket. Every write needs your approval.
+4. **Deploy:** merge the PR and rebuild with `build.ps1`.
+5. **Gate:** `verify-patch.ps1` compares the app to the baseline. A regression blocks closing.
+6. **Prove:** after Sysdig re-scans, a SysQL query must show the CVE gone.
+7. **Close:** move the ticket to Done with the digest, gate result and re-scan evidence.
 
-## Data
-### Data Architecture  
+Full diagram and the command for each stage: [`remediation/WORKFLOW.md`](remediation/WORKFLOW.md).
 
-Documentation for system data is dynamical generated using Schema Spy:
-http://schema-spy-mem-tfrs-dev.pathfinder.gov.bc.ca/index.html  
+## Set-up
 
-> To learn more about the regulation governing the disclosure of data in this system please read [Renewable and Low Carbon Fuel Requirements Regulation 11.11 \(5\)](http://www.bclaws.ca/EPLibraries/bclaws_new/document/ID/freeside/394_2008#section11.11)
+Prerequisites: Windows PowerShell, `oc` (logged in to klab), `gh` (authenticated), Node.js,
+and the Copilot CLI with the Sysdig MCP (`sysdig-secure-mcp`) and the skills
+`sysdig-investigate` / `sysdig-remediate`.
 
-### Project Material Publication
-The materials published include:
-- [Code Repositories](https://github.com/bcgov?utf8=%E2%9C%93&q=tfrs&type=&language=)
-     - /tfrs/ 
-     - /tfrs-docs/
-     - /tfrs-openshift/
-     - /tfrs-sonar-scanner/
-     - /tfrs-functional-test-runner/
-- Documentation (see Documentation section below)
-- [Open Content Assessment](/open_content_assessment.md)
-- Issue Tracking
-     - Scrum Board for User Stories [Trello.com/TFRS1](https://trello.com/tfrs1)
-     - Developer tasks and conversations on Users Stories [Github Issues](https://github.com/bcgov/tfrs/issues)
+1. **Deploy tfrs** (once): follow [`openshift-sandbox/README.md`](openshift-sandbox/README.md). There is no Route; reach the app through
+   `oc port-forward svc/tfrs-frontend 18080:8080 -n c9ba43-dev`.
+2. **Register the mock Jira** in `~/.copilot/mcp-config.json` (restart the CLI afterwards):
+   ```json
+   "mock-jira": { "type": "local", "command": "node", "args": ["<repo>/remediation/mock-jira/server.mjs"], "tools": ["*"] }
+   ```
+   Details: [`remediation/mock-jira/README.md`](remediation/mock-jira/README.md). View tickets with
+   `node remediation\mock-jira\ui.mjs` then http://localhost:8099.
+3. **Check the app is healthy:** `powershell -ExecutionPolicy Bypass -File openshift-sandbox\smoke.ps1 -Save openshift-sandbox\baseline.json`
 
-### Files in this repository
-```
-backend/                   - Backend codebase
-docs/                      - Documentation
-├── specifications-0.0.1   - old version of specifications
-└── mockups                - mockups and wireframes
-frontend/                  - Frontend codebase
-functional-tests/          - BDD Tests
-openshift/                 - OpenShift-specific files
-├── scripts                - helper scripts
-└── templates              - application templates
-sonar-runner/
-static/
-zap/
-book.json                  - GitBook configuration file
-code_of_conduct.md
-contributing.md          
-Dockerfile                 - OpenShift-specific file
-LICENSE
-sonar-project.properties
+## Run it
+
+```powershell
+# before patching
+powershell -ExecutionPolicy Bypass -File openshift-sandbox\smoke.ps1 -Save openshift-sandbox\baseline.json
+# in the Copilot CLI
+/sysdig-investigate
+/sysdig-remediate image-registry.openshift-image-registry.svc:5000/c9ba43-dev/tfrs-backend (ticket: TFRS-1)
+# after merging the PR
+powershell -ExecutionPolicy Bypass -File openshift-sandbox\build.ps1 -Component backend
+powershell -ExecutionPolicy Bypass -File remediation\verify-patch.ps1 -Baseline openshift-sandbox\baseline.json -Ticket TFRS-1
 ```
 
-## Documentation
-- [TFRS Readme](https://raw.githubusercontent.com/bcgov/tfrs/master/README.md)
-- [TFRS Project Documentation](https://github.com/bcgov/tfrs/wiki)
-- [TFRS Developer Documentation](./developer-guide.md)
+Then ask the agent to run the re-scan check and move the ticket to Done.
 
-## Getting Help or Reporting an Issue
-To report bugs/issues/features requests, please file an [issue](https://github.com/bcgov/tfrs/issues/).
+## Safety rules
 
-## How to Contribute
-If you would like to contribute, please see our [contributing](contributing.md) guidelines.
-
-Please note that this project is released with a [Contributor Code of Conduct](code_of_conduct.md). By participating in this project you agree to abide by its terms.
-
-## License
-	Copyright 2017 Province of British Columbia
-	
-	Licensed under the Apache License, Version 2.0 (the "License");
-	you may not use this file except in compliance with the License.
-	You may obtain a copy of the License at
-	
-	   http://www.apache.org/licenses/LICENSE-2.0
-	
-	Unless required by applicable law or agreed to in writing, software
-	distributed under the License is distributed on an "AS IS" BASIS,
-	WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-	See the License for the specific language governing permissions and
-	limitations under the License.
-
-This repository is maintained by [Low Carbon Fuels Branch](http://www2.gov.bc.ca/gov/content/industry/electricity-alternative-energy/transportation-energies/renewable-low-carbon-fuels). Click [here](https://github.com/bcgov/?q=tfrs) for a complete list of our repositories on GitHub.
-
-## Testing Thanks
-
-Thanks to BrowserStack for Testing Tool support via OpenSource Licensing
-
-[![BrowserStack](browserstack-logo-white-small.png)](http://browserstack.com/)]
-
-
-# List of Dev Work | What to do before bringing in a new ticket into a Sprint
-
-This is a list that was created on 2023-02-01 with all Zelda Devs to provide alternative work instead of bringing in a new ticket.  
-
-**Team Rule* Do not bring in ticket After Friday 
-
-1. Help another Dev - see if other Devs need help to finish their ticket 
-
-2. PR Reviews – linked to the task above 
-
-3. Writing additional tests – for both tront and back end 
-
-4. Take a look at Tech Debt tickets - If we bring in tickets let's bring in Tech Debt first 
-
-5. Learning time: 
-
-- Take the opportunity to familiarize yourself with business logic, tech (anything around work we do) 
-
-- New learning and applying it to our work 
-
-- Innovation work 
-
+- Scope is klab and `c9ba43-dev` only. Never act on the real `0ab226-prod` workloads in the silver cluster.
+- tfrs runs with mock authentication (everyone is signed in): never add a public Route.
+- Secrets live in the cluster Secret `tfrs-sandbox`, never in this repo.
