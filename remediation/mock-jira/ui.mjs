@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Read-only Jira-style web UI + REST GET endpoints: node ui.mjs -> http://localhost:8099
 import http from 'node:http';
-import { STATUSES, SITE, load, searchJql } from './store.mjs';
+import { STATUSES, SITE, load, searchJql, JqlError } from './store.mjs';
+const safeMsg = (e) => (e instanceof JqlError ? e.message : 'The query could not be processed.');
 
 const port = Number(process.env.MOCK_JIRA_PORT || 8099);
 const esc = (s = '') => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -67,7 +68,7 @@ function board(db) {
 
 function list(db, jql) {
   let r;
-  try { r = searchJql(db, jql, 100); } catch (e) { return page('Issues', `<h1>Issues</h1><p style="color:#bf2600">${esc(e.message)}</p>`, jql); }
+  try { r = searchJql(db, jql, 100); } catch (e) { return page('Issues', `<h1>Issues</h1><p style="color:#bf2600">${esc(safeMsg(e))}</p>`, jql); }
   const rows = r.issues.map((i) => `<tr><td>${esc(i.fields.issuetype.name)}</td><td><a href="/browse/${esc(i.key)}">${esc(i.key)}</a></td><td>${esc(i.fields.summary)}</td><td>${pri(i.fields.priority)}</td><td>${stat(i.fields.status)}</td><td>${avatar(i.fields.assignee)}</td><td>${when(i.fields.updated)}</td></tr>`).join('');
   return page('Issues', `<h1>Issues <span class="meta">(${r.total})</span></h1><table class="list"><tr><th>T</th><th>Key</th><th>Summary</th><th>Priority</th><th>Status</th><th>Assignee</th><th>Updated</th></tr>${rows}</table>`, jql);
 }
@@ -101,7 +102,7 @@ http.createServer((req, res) => {
     return i ? json(200, i) : json(404, { errorMessages: ['Issue does not exist or you do not have permission to see it.'], errors: {} });
   }
   if (url.pathname === '/rest/api/2/search') {
-    try { return json(200, searchJql(db, url.searchParams.get('jql') || '', 50)); } catch (e) { return json(400, { errorMessages: [e.message], errors: {} }); }
+    try { return json(200, searchJql(db, url.searchParams.get('jql') || '', 50)); } catch (e) { return json(400, { errorMessages: [safeMsg(e)], errors: {} }); }
   }
   const m = /^\/browse\/([\w-]+)/.exec(url.pathname);
   if (m) { const i = db.issues.find((x) => x.key === m[1]); return i ? html(200, detail(i)) : html(404, page('Not found', '<h1>Issue does not exist</h1>')); }

@@ -1,0 +1,44 @@
+name: Jira PR follow-up
+
+# Inactive until the repository variable JIRA_BASE_URL and the secrets below are set.
+# Cloud: secrets JIRA_EMAIL + JIRA_API_TOKEN.  Data Center: secret JIRA_PAT.
+on:
+  pull_request:
+    types: [opened, reopened, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  jira:
+    if: vars.JIRA_BASE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Update Jira ticket
+        env:
+          JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_PAT: ${{ secrets.JIRA_PAT }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_TEXT: ${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }} ${{ github.event.pull_request.head.ref }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_ACTION: ${{ github.event.action }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          KEY=$(printf '%s' "$PR_TEXT" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -n1 || true)
+          if [ -z "$KEY" ]; then echo "No Jira key found in PR; nothing to do."; exit 0; fi
+          CVE=$(printf '%s' "$PR_TEXT" | grep -oE 'CVE-[0-9]{4}-[0-9]+' | head -n1 || true)
+          if [ "$PR_ACTION" = "closed" ]; then
+            if [ "$PR_MERGED" != "true" ]; then echo "PR closed without merge; leaving ticket unchanged."; exit 0; fi
+            STAGE=merged
+          else
+            STAGE=opened
+          fi
+          node remediation/jira-followup.mjs --ticket "$KEY" --stage "$STAGE" --pr "$PR_URL" --commit "$MERGE_SHA" ${CVE:+--cve "$CVE"}

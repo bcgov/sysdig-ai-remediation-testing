@@ -1,4 +1,4 @@
-// Shared mock-Jira core: stores issues in the Jira Cloud REST v2 shape, plus JQL evaluation.
+﻿// Shared mock-Jira core: stores issues in the Jira Cloud REST v2 shape, plus JQL evaluation.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -125,7 +125,33 @@ export function find(db, key) {
 }
 
 // ---- JQL ----
-const tokenize = (q) => q.match(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|!=|!~|>=|<=|[()=~<>,]|[^\s()=~<>,!"']+/g) || [];
+export class JqlError extends Error {}
+
+// Linear-time scanner: quoted strings, two-char operators, punctuation, bare words.
+function tokenize(q) {
+  const toks = [];
+  const n = q.length;
+  let i = 0;
+  const isWordEnd = (c) => /[\s()=~<>,!"']/.test(c);
+  while (i < n) {
+    const c = q[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < n && q[j] !== c) j += q[j] === '\\' ? 2 : 1;
+      if (j < n) { toks.push(q.slice(i, j + 1)); i = j + 1; } else break; // unterminated quote: ignore the rest
+      continue;
+    }
+    const two = q.slice(i, i + 2);
+    if (['!=', '!~', '>=', '<='].includes(two)) { toks.push(two); i += 2; continue; }
+    if ('()=~<>,'.includes(c)) { toks.push(c); i++; continue; }
+    if (c === '!') { i++; continue; }
+    let j = i;
+    while (j < n && !isWordEnd(q[j])) j++;
+    toks.push(q.slice(i, j)); i = j;
+  }
+  return toks;
+}
 const unq = (t) => (/^["']/.test(t) ? t.slice(1, -1).replace(/\\(.)/g, '$1') : t);
 
 function fieldValue(i, f) {
@@ -149,7 +175,7 @@ function fieldValue(i, f) {
     case 'comment': return x.comment.comments.map((c) => c.body);
     case 'created': case 'updated': case 'resolutiondate': case 'duedate': return x[f.toLowerCase()] ? [x[f.toLowerCase()]] : [];
     case 'text': return [i.key, x.summary, x.description || '', x.environment || '', ...x.comment.comments.map((c) => c.body)];
-    default: throw new Error(`Field '${f}' does not exist or you do not have permission to view it.`);
+    default: throw new JqlError(`Field '${f}' does not exist or you do not have permission to view it.`);
   }
 }
 
@@ -173,16 +199,16 @@ export function parseJql(jql = '') {
   function andExpr() { let l = notExpr(); while (kw('and')) { p++; const r = notExpr(); const a = l; l = (i) => a(i) && r(i); } return l; }
   function notExpr() { if (kw('not')) { p++; const e = notExpr(); return (i) => !e(i); } return primary(); }
   function primary() {
-    if (peek() === '(') { p++; const e = orExpr(); if (peek() !== ')') throw new Error("Error in the JQL Query: expecting ')'"); p++; return e; }
+    if (peek() === '(') { p++; const e = orExpr(); if (peek() !== ')') throw new JqlError("Error in the JQL Query: expecting ')'"); p++; return e; }
     const field = unq(toks[p++] || '');
-    if (!field) throw new Error('Error in the JQL Query: unexpected end of query');
+    if (!field) throw new JqlError('Error in the JQL Query: unexpected end of query');
     let op = toks[p++]?.toLowerCase();
     if (op === 'not') op = `not ${toks[p++]?.toLowerCase()}`;
     if (op === 'is') { const neg = kw('not'); if (neg) p++; p++; /* EMPTY|NULL */ return (i) => (fieldValue(i, field).length === 0) !== neg; }
     let vals;
     if (op === 'in' || op === 'not in') {
       p++; vals = [];
-      while (peek() !== ')') { if (peek() === ',') { p++; continue; } if (p >= toks.length) throw new Error("Error in the JQL Query: expecting ')'"); vals.push(unq(toks[p++])); }
+      while (peek() !== ')') { if (peek() === ',') { p++; continue; } if (p >= toks.length) throw new JqlError("Error in the JQL Query: expecting ')'"); vals.push(unq(toks[p++])); }
       p++;
     } else vals = [unq(toks[p++] ?? '')];
     const lc = (s) => String(s).toLowerCase();
@@ -201,7 +227,7 @@ export function parseJql(jql = '') {
           if (want == null || have == null) return false;
           return { '>': have > want, '<': have < want, '>=': have >= want, '<=': have <= want }[op];
         }
-        default: throw new Error(`Error in the JQL Query: unsupported operator '${op}'`);
+        default: throw new JqlError(`Error in the JQL Query: unsupported operator '${op}'`);
       }
     };
   }
@@ -217,7 +243,7 @@ export function parseJql(jql = '') {
       if (peek() === ',') p++;
     }
   }
-  if (p < toks.length && !order.length) throw new Error(`Error in the JQL Query: unexpected '${toks[p]}'`);
+  if (p < toks.length && !order.length) throw new JqlError(`Error in the JQL Query: unexpected '${toks[p]}'`);
   return { pred, order };
 }
 

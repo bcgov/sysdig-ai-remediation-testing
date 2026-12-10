@@ -35,6 +35,24 @@ flowchart TD
 | 6 | Ask the agent: "run the re-scan check for TFRS-1 CVE-xxxx" (uses `run_sysql`) | Agent | Empty result = fixed |
 | 7 | Ask the agent: "add the gate comment to TFRS-1 and move it to Done" (mock-jira `add_comment`, `transition_issue`) | Agent + you | Ticket Done with evidence |
 
+## Real Jira: resolve follow-up (stage 7 without MCP)
+
+`remediation\jira-followup.mjs` posts the post-patch comment (PR, merge commit, image digest, gate result, re-scan status) and moves the ticket to Done through Jira REST v2. It works on Jira Cloud and Data Center and needs no MCP. Ticket creation and the first update still come from `/sysdig-remediate` as before.
+
+```powershell
+# Cloud: JIRA_BASE_URL + JIRA_EMAIL + JIRA_API_TOKEN.  Data Center: JIRA_BASE_URL + JIRA_PAT
+$env:JIRA_BASE_URL = 'https://yoursite.atlassian.net'
+node remediation\jira-followup.mjs --ticket PROJ-123 --pr <pr-url> --commit <sha> --cve CVE-xxxx --rescan clean --dry-run   # preview
+node remediation\jira-followup.mjs --ticket PROJ-123 --pr <pr-url> --commit <sha> --cve CVE-xxxx --rescan clean            # post
+```
+
+- `--stage opened|merged|resolved` (default `resolved`). `opened` comments the PR link and moves the ticket to In Review; `merged` comments the merge commit and a reminder to run the gate and re-scan. Both need only `--pr`.
+- `.github\workflows\jira-pr-followup.yml` runs `opened` and `merged` automatically on PR events. It finds the ticket key in the PR title, body or branch name, and stays inactive until the repo variable `JIRA_BASE_URL` and the secrets `JIRA_EMAIL` + `JIRA_API_TOKEN` (or `JIRA_PAT`) are set. It needs a Jira reachable from GitHub runners.
+- `--rescan` is `clean`, `pending` or `not-checked` (default). The ticket moves to Done only when the gate PASSED and `--rescan clean`; otherwise it only comments. A failed gate always leaves it open with a "do not close" comment.
+- `--transition <name>` overrides the target status (default `Done`); `--force` closes on a passed gate without a clean re-scan.
+- Re-running is safe: a comment with the same image digest and re-scan status is not posted twice.
+- Tests: `node --test remediation\jira-followup.test.mjs` (uses a fake Jira server; not yet run against a live site).
+
 ## Rules the gate enforces
 
 - Done requires both: gate PASSED (stage 5) and CVE absent after re-scan (stage 6).
