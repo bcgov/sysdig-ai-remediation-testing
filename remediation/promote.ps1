@@ -58,15 +58,22 @@ if (-not ($running -match [regex]::Escape($digest) -or ($configId -and $running 
 $prev = oc get deploy $Deployment -n $dstNs -o jsonpath='{.spec.template.spec.containers[0].image}'
 if (-not $prev) { throw "$Deployment not found in $dstNs. Deploy the sandbox manifest there first (see openshift-sandbox/README.md)." }
 
+$env:GATE_NAMESPACE = $dstNs
+# The destination deployment may carry an image trigger on :latest. It would roll out on `oc tag` (before the
+# baseline) and undo a rollback, and promotion pins an explicit digest anyway, so switch it off here.
+oc set triggers "deploy/$Deployment" --manual -n $dstNs
+if (-not $?) { throw "Could not disable the image trigger on $Deployment in $dstNs." }
+# `oc set triggers` leaves a Deployment paused, which would block the rollout below.
+oc rollout resume "deploy/$Deployment" -n $dstNs 2>&1 | Out-Null
+# Baseline = what the destination does right now, before the new image goes in. This must run before
+# `oc tag`: the destination deployment has an image trigger on :latest, so tagging rolls it out at once.
+node (Join-Path $here 'gate\gate.mjs') save --config $Config
+if ($LASTEXITCODE -ne 0) { throw "$dstNs is not healthy before promotion; fix it first (baseline not saved)." }
+
 # Import the exact digest into the destination image stream, then deploy from there.
 oc tag "$srcNs/${Image}@$digest" "$dstNs/${Image}:latest" --reference-policy=local
 if (-not $?) { throw "Could not tag $digest into $dstNs." }
 $ref = "image-registry.openshift-image-registry.svc:5000/$dstNs/${Image}@$digest"
-
-$env:GATE_NAMESPACE = $dstNs
-# Baseline = what the destination does right now, before the new image goes in.
-node (Join-Path $here 'gate\gate.mjs') save --config $Config
-if ($LASTEXITCODE -ne 0) { throw "$dstNs is not healthy before promotion; fix it first (baseline not saved)." }
 
 Write-Host "Promoting $digest  $srcNs -> $dstNs (previous: $prev)"
 function Restore-Previous {
