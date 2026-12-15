@@ -29,7 +29,7 @@ $srcNs = "$base-$from"; $dstNs = "$base-$To"
 
 if ($To -eq 'prod' -and -not $ApprovedBy) { throw 'prod requires -ApprovedBy <name>.' }
 $server = (oc whoami --show-server) 2>&1
-if ($server -notmatch 'api\.klab\.devops\.gov\.bc\.ca') { throw "Not logged in to klab: $server" }
+if ($server -notmatch '^https://api\.klab\.devops\.gov\.bc\.ca(:\d+)?/?$') { throw "Not logged in to klab: $server" }
 
 # Source stage must have passed on exactly this digest.
 $resultFile = Join-Path (Split-Path -Parent $Config) "gate-result.$from.json"
@@ -43,7 +43,15 @@ if (-not $digest) { throw "No ${Image}:latest in $srcNs." }
 # The digest being promoted must be the one actually running (and so gated) in the source namespace.
 # Pods report either the manifest digest or the image config id, depending on how the image was pulled.
 $configId = (oc get istag "${Image}:latest" -n $srcNs -o jsonpath='{.image.dockerImageMetadata.Id}') -replace '^sha256:', ''
-$running = oc get pods -n $srcNs -o jsonpath='{.items[*].status.containerStatuses[*].imageID}'
+# A gate result that recorded a digest-pinned image must name this exact digest.
+if ($res.deployedImage -match '@sha256:' -and $res.deployedImage -notmatch [regex]::Escape($digest)) {
+  throw "Gate result was for $($res.deployedImage), not $digest. Re-run the $from gate on this image."
+}
+# Only the target deployment's pods count, not every pod in the namespace.
+$labels = (oc get deploy $Deployment -n $srcNs -o json | ConvertFrom-Json).spec.selector.matchLabels
+$selector = ($labels.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ','
+if (-not $selector) { throw "Could not read the pod selector of $Deployment in $srcNs." }
+$running = oc get pods -n $srcNs -l $selector -o jsonpath='{.items[*].status.containerStatuses[*].imageID}'
 if (-not ($running -match [regex]::Escape($digest) -or ($configId -and $running -match [regex]::Escape($configId)))) {
   throw "$digest is not running in $srcNs (newer build not deployed/gated). Deploy and re-run the $from gate."
 }
@@ -61,17 +69,24 @@ node (Join-Path $here 'gate\gate.mjs') save --config $Config
 if ($LASTEXITCODE -ne 0) { throw "$dstNs is not healthy before promotion; fix it first (baseline not saved)." }
 
 Write-Host "Promoting $digest  $srcNs -> $dstNs (previous: $prev)"
+function Restore-Previous {
+  oc set image "deploy/$Deployment" "*=$prev" -n $dstNs
+  oc rollout status "deploy/$Deployment" -n $dstNs --timeout=300s
+  if (-not $?) { Write-Error "ROLLBACK DID NOT COMPLETE in $dstNs. Check 'oc rollout status deploy/$Deployment -n $dstNs' now." }
+}
 oc set image "deploy/$Deployment" "*=$ref" -n $dstNs
+if (-not $?) { throw "oc set image failed in $dstNs; nothing was changed." }
+$now = oc get deploy $Deployment -n $dstNs -o jsonpath='{.spec.template.spec.containers[0].image}'
+if ($now -ne $ref) { throw "Deployment image is '$now', expected '$ref'. Not continuing." }
 oc rollout status "deploy/$Deployment" -n $dstNs --timeout=300s
-if (-not $?) { oc set image "deploy/$Deployment" "*=$prev" -n $dstNs; throw 'Rollout failed; reverted.' }
+if (-not $?) { Restore-Previous; throw 'Rollout failed; reverted.' }
 
 node (Join-Path $here 'gate\gate.mjs') compare --config $Config --ticket $Ticket
 $code = $LASTEXITCODE
 
 if ($code -ne 0) {
   Write-Warning "Gate failed in $dstNs (exit $code). Rolling back to $prev"
-  oc set image "deploy/$Deployment" "*=$prev" -n $dstNs
-  oc rollout status "deploy/$Deployment" -n $dstNs --timeout=300s
+  Restore-Previous
   exit $code
 }
 Write-Host "PASSED in $dstNs. digest=$digest approvedBy=$ApprovedBy"

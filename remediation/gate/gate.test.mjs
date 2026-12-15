@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { validateConfig, expandEnv, shapeOf, runAssertions, parseKv, compare, makeContext, runAll } from './gate.mjs';
+import { validateConfig, expandEnv, shapeOf, runAssertions, parseKv, compare, makeContext, runAll, applyNamespaceOverride } from './gate.mjs';
 
 const base = { app: 'a', namespace: 'ns', deployment: 'd' };
 
@@ -26,6 +26,14 @@ test('assertions', () => {
   const j = { items: [{ name: 'x' }], n: 3 };
   assert.deepEqual(runAssertions(j, [{ path: 'n', equals: 3 }, { path: 'items', contains: 'x', field: 'name' }, { path: 'zz', exists: false }]), []);
   assert.equal(runAssertions(j, [{ path: 'n', equals: 4 }]).length, 1);
+});
+
+test('GATE_NAMESPACE may only select another stage of the same app', () => {
+  assert.equal(applyNamespaceOverride({ namespace: 'c9ba43-dev' }, 'c9ba43-prod').namespace, 'c9ba43-prod');
+  assert.equal(applyNamespaceOverride({ namespace: 'c9ba43-dev' }, undefined).namespace, 'c9ba43-dev');
+  assert.throws(() => applyNamespaceOverride({ namespace: 'c9ba43-dev' }, '0ab226-prod'));
+  assert.throws(() => applyNamespaceOverride({ namespace: 'c9ba43-dev' }, 'c9ba43-prod-evil'));
+  assert.throws(() => applyNamespaceOverride({ namespace: 'myapp' }, 'other-dev'));
 });
 
 test('parseKv', () => assert.deepEqual(parseKv('a=1\nnoise\nb=x y\n'), { a: '1', b: 'x y' }));

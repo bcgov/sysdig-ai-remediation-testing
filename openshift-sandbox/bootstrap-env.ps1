@@ -6,7 +6,7 @@ target image streams, and applies tfrs-sandbox.yaml with the namespace swapped.
 #>
 param([Parameter(Mandatory)][ValidateSet('c9ba43-test', 'c9ba43-prod')][string]$Namespace)
 $ErrorActionPreference = 'Stop'
-if ((oc whoami --show-server) -notmatch 'api\.klab\.devops\.gov\.bc\.ca') { throw 'Not logged in to klab.' }
+if ((oc whoami --show-server) -notmatch '^https://api\.klab\.devops\.gov\.bc\.ca(:\d+)?/?$') { throw 'Not logged in to klab.' }
 $src = 'c9ba43-dev'
 
 function Rand { -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }

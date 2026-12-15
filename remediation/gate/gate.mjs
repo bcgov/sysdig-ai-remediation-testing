@@ -210,10 +210,20 @@ async function withAccess(cfg, fn) {
   try { return await fn(); } finally { if (child) child.kill(); }
 }
 
+export function applyNamespaceOverride(cfg, override) {
+  if (!override) return cfg;
+  // Override may only pick another stage of the same app: <prefix>-dev|test|prod.
+  const prefix = cfg.namespace.replace(/-(dev|test|prod)$/, '');
+  if (prefix === cfg.namespace || !new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(dev|test|prod)$`).test(override)) {
+    throw new Error(`GATE_NAMESPACE "${override}" is not a dev/test/prod stage of "${cfg.namespace}".`);
+  }
+  cfg.namespace = override;
+  return cfg;
+}
+
 export function loadConfig(file) {
   const cfg = validateConfig(expandEnv(JSON.parse(fs.readFileSync(file, 'utf8'))));
-  if (process.env.GATE_NAMESPACE) cfg.namespace = process.env.GATE_NAMESPACE;
-  return cfg;
+  return applyNamespaceOverride(cfg, process.env.GATE_NAMESPACE);
 }
 
 async function main() {

@@ -38,7 +38,32 @@ export function buildStageNote(o) {
   return { comment: lines.filter((l) => l !== null).join('\n'), resolve: false, passed: false, moveTo: opened ? 'In Review' : null };
 }
 
+// Evidence must belong to this ticket and be recent; checked whenever the caller names a ticket.
+export function evidenceProblems(gate, o, now = Date.now()) {
+  if (!o.ticket) return [];
+  const problems = [];
+  if (gate.ticket !== o.ticket) problems.push(`gate result is for ticket ${gate.ticket || '(none)'}, not ${o.ticket}`);
+  const maxH = Number(o.maxAgeHours || o['max-age-hours'] || 24);
+  const age = (now - Date.parse(gate.checkedAt)) / 3600000;
+  if (!(age >= -0.1 && age <= maxH)) problems.push(`gate result is stale or undated (checkedAt ${gate.checkedAt}, max ${maxH}h)`);
+  return problems;
+}
+
 export function buildFollowup(gate, o) {
+  const problems = evidenceProblems(gate, o);
+  if (problems.length) {
+    return {
+      comment: [
+        'h3. Remediation follow-up: evidence rejected',
+        ...problems.map((p) => `* ${p}`),
+        '',
+        'Not closing. Re-run the gate with --ticket for this ticket and try again.',
+        '',
+        `{color:#97a0af}[${MARKER}:rejected:${o.ticket}:${gate.checkedAt}]{color}`,
+      ].join('\n'),
+      resolve: false, passed: false,
+    };
+  }
   if (gate.regressionGate === 'NOT_CONFIGURED') {
     const clean = o.rescan === 'clean';
     return {
@@ -124,7 +149,7 @@ export async function applyFollowup(client, key, plan, o) {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  if (!o.ticket) throw new Error('Usage: node jira-followup.mjs --ticket KEY [--pr URL] [--commit SHA] [--cve ID] [--stage opened|merged|resolved] [--rescan clean|pending|not-checked] [--transition Done] [--gate path] [--dry-run] [--force]');
+  if (!o.ticket) throw new Error('Usage: node jira-followup.mjs --ticket KEY [--pr URL] [--commit SHA] [--cve ID] [--stage opened|merged|resolved] [--rescan clean|pending|not-checked] [--transition Done] [--max-age-hours 24] [--gate path] [--dry-run] [--force]');
   if (!['clean', 'pending', 'not-checked'].includes(o.rescan)) throw new Error('--rescan must be clean, pending or not-checked.');
   if (!['opened', 'merged', 'resolved'].includes(o.stage)) throw new Error('--stage must be opened, merged or resolved.');
   const plan = o.stage === 'resolved' ? buildFollowup(JSON.parse(fs.readFileSync(o.gate, 'utf8')), o) : buildStageNote(o);

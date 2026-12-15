@@ -26,6 +26,17 @@ test('resolves only when gate passed and re-scan clean', async () => {
   assert.equal(buildFollowup({ ...gate, regressionGate: 'FAILED' }, { rescan: 'clean' }).resolve, false);
 });
 
+test('evidence for another ticket or stale evidence is rejected and never closes', () => {
+  const fresh = { ...gate, ticket: 'T-1', checkedAt: new Date().toISOString() };
+  assert.equal(buildFollowup(fresh, { ticket: 'T-1', rescan: 'clean' }).resolve, true);
+  const other = buildFollowup(fresh, { ticket: 'T-2', rescan: 'clean', force: true });
+  assert.equal(other.resolve, false);
+  assert.equal(other.passed, false);
+  const old = { ...fresh, checkedAt: new Date(Date.now() - 48 * 3600000).toISOString() };
+  assert.equal(buildFollowup(old, { ticket: 'T-1', rescan: 'clean' }).resolve, false);
+  assert.equal(buildFollowup(old, { ticket: 'T-1', rescan: 'clean', maxAgeHours: '72' }).resolve, true);
+});
+
 test('no gate configured never auto-resolves', async () => {
   const g = { regressionGate: 'NOT_CONFIGURED' };
   const plan = buildFollowup(g, { rescan: 'clean' });
