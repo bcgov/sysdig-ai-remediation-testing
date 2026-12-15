@@ -1,0 +1,59 @@
+{
+  "app": "tfrs",
+  "namespace": "c9ba43-dev",
+  "deployment": "tfrs-backend",
+  "build": {
+    "backend": {
+      "context": "tfrs/backend",
+      "overlay": "openshift-sandbox/overlay/backend",
+      "dockerfile": "Dockerfile-Openshift",
+      "ci": { "stripFromPrefix": "artifacts.developer.gov.bc.ca/docker-remote/" }
+    },
+    "frontend": {
+      "context": "tfrs/frontend",
+      "overlay": "openshift-sandbox/overlay/frontend",
+      "dockerfile": "Dockerfile-Openshift"
+    },
+    "smtp": { "context": "tfrs/smtplogger", "dockerfile": "Dockerfile-smtplogger" }
+  },
+  "access": {
+    "baseUrl": "http://localhost:18080",
+    "portForward": { "target": "svc/tfrs-frontend", "localPort": 18080, "remotePort": 8080 },
+    "headers": { "Authorization": "Bearer mock" }
+  },
+  "checks": [
+    { "name": "rollout backend", "type": "rollout" },
+    { "name": "GET / (frontend)", "type": "http", "path": "/", "shape": false },
+    { "name": "GET /health", "type": "http", "path": "/health", "shape": false },
+    { "name": "GET /api/users/current", "type": "http", "path": "/api/users/current" },
+    { "name": "GET /api/notifications", "type": "http", "path": "/api/notifications" },
+    { "name": "GET /api/organizations", "type": "http", "path": "/api/organizations" },
+    { "name": "GET /api/organizations/mine", "type": "http", "path": "/api/organizations/mine" },
+    { "name": "GET /api/credit_trades", "type": "http", "path": "/api/credit_trades" },
+    { "name": "GET /api/compliance_reports", "type": "http", "path": "/api/compliance_reports" },
+    { "name": "GET /api/documents", "type": "http", "path": "/api/documents" },
+    { "name": "GET /api/fuel_codes", "type": "http", "path": "/api/fuel_codes" },
+    { "name": "GET /api/roles", "type": "http", "path": "/api/roles" },
+    {
+      "name": "create organization",
+      "type": "flow",
+      "steps": [
+        {
+          "method": "POST", "path": "/api/organizations",
+          "body": { "name": "{{unique}}", "type": 2, "actionsType": 1, "status": 1, "edrms_record": "",
+            "organizationAddress": { "addressLine_1": "1 St", "city": "Victoria", "state": "BC", "postalCode": "V8V1A1", "country": "Canada" } },
+          "expectStatus": 201
+        },
+        { "method": "GET", "path": "/api/organizations", "assert": [{ "path": "", "contains": "{{unique}}", "field": "name" }] }
+      ],
+      "cleanup": "cd /app; DJANGO_SETTINGS_MODULE=tfrs.sandbox_settings python - >/dev/null 2>&1",
+      "cleanupInput": "import django;django.setup()\nfrom api.models.Organization import Organization\nfrom api.models.CachedPages import CachedPages\nOrganization.objects.filter(name='{{unique}}').delete()\nCachedPages.objects.filter(cache_key__icontains='organizations').delete()"
+    },
+    { "name": "db up", "type": "tcp", "host": "tfrs-db", "port": 5432 },
+    { "name": "redis up", "type": "tcp", "host": "tfrs-redis", "port": 6379 },
+    { "name": "rabbit up", "type": "tcp", "host": "tfrs-rabbit", "port": 5672 },
+    { "name": "minio up", "type": "tcp", "host": "tfrs-minio", "port": 9000 },
+    { "name": "smtp up", "type": "tcp", "host": "tfrs-smtp", "port": 2500 },
+    { "name": "internal", "type": "script", "file": "probe.py", "command": "cd /app; DJANGO_SETTINGS_MODULE=tfrs.sandbox_settings python - 2>/dev/null" }
+  ]
+}

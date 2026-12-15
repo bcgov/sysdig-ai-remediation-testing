@@ -1,0 +1,34 @@
+name: PR checks
+
+# No cluster credentials here by design. Deploys to c9ba43-dev/test/prod are done with
+# remediation/promote.ps1 and the OpenShift MCP (see remediation/WORKFLOW.md).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Remediation tooling tests
+        run: node --test remediation/gate/gate.test.mjs remediation/jira-followup.test.mjs remediation/build-stage.test.mjs
+      - name: Build backend image (no push)
+        # Same staging script as openshift-sandbox/build.ps1; config lives in the app's gate.json `build` section.
+        run: |
+          node remediation/build-stage.mjs --config remediation/examples/tfrs/.remediation/gate.json --component backend --out /tmp/stage --ci > /tmp/dockerfile
+          docker build -f "$(cat /tmp/dockerfile)" -t tfrs-backend:pr-${{ github.event.pull_request.number }} /tmp/stage
+      - name: Comment next steps
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR" --body "CI passed (tests + image build). Next: deploy this PR to \`c9ba43-dev\` (\`openshift-sandbox/build.ps1\`), run \`verify-patch.ps1\`, then after merge \`promote.ps1 -To test\` and, with approval, \`-To prod\`. See remediation/WORKFLOW.md." 
