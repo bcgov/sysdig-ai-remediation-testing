@@ -52,20 +52,20 @@ data resets on pod restart (fixture users and organizations are reloaded).
 
 ## Verify a patch did not break the app
 
+Use the shared gate with the tfrs example config; see `..\remediation\APP-ONBOARDING.md`.
+
 ```powershell
-# Before the patch is deployed (saves a content/shape snapshot):
-powershell -ExecutionPolicy Bypass -File openshift-sandbox/smoke.ps1 -Save baseline.json
+# Before the patch is deployed:
+powershell -ExecutionPolicy Bypass -File remediation/verify-patch.ps1 -Config remediation/examples/tfrs/.remediation/gate.json -Save
 # After the patched image is deployed:
-powershell -ExecutionPolicy Bypass -File openshift-sandbox/smoke.ps1 -Compare baseline.json
+powershell -ExecutionPolicy Bypass -File remediation/verify-patch.ps1 -Config remediation/examples/tfrs/.remediation/gate.json -Ticket TFRS-1
 ```
 
-`smoke.ps1` checks 14 API endpoints (status plus response shape and counts), the
-frontend and `/health`, an organization create/list/cleanup round trip, `manage.py check`,
-pending migrations, TCP reachability of db, redis, rabbit, minio and smtp, a MinIO
-presigned upload/download round trip, an SMTP send, and a Celery broker connect and
-publish. Exit code 1 means a regression. Use `-Save` only on a known-good deployment.
-It does not run Celery workers (none are deployed), so task execution is untested, and
-it does not click through the frontend.
+The older `smoke.ps1` was removed; the gate above reproduces all of its checks (verified on klab).
+
+## Test and prod environments
+
+`bootstrap-env.ps1 -Namespace c9ba43-test` (and `c9ba43-prod`) is the one-time setup: random secrets, images copied from dev, the frontend ConfigMap, an allow-same-namespace NetworkPolicy, and the manifest applied with a DB sequence reset. Both stay internal-only (no Route, mock auth). Promote with `..\remediation\promote.ps1`; see the promotion section of `..\remediation\WORKFLOW.md`.
 
 ## View it
 

@@ -26,6 +26,13 @@ test('resolves only when gate passed and re-scan clean', async () => {
   assert.equal(buildFollowup({ ...gate, regressionGate: 'FAILED' }, { rescan: 'clean' }).resolve, false);
 });
 
+test('no gate configured never auto-resolves', async () => {
+  const g = { regressionGate: 'NOT_CONFIGURED' };
+  const plan = buildFollowup(g, { rescan: 'clean' });
+  assert.equal(plan.resolve, false);
+  assert.match(plan.comment, /NOT CONFIGURED/);
+});
+
 test('comments, transitions, and is idempotent', async () => {
   const { srv, calls, base } = await fakeJira();
   const client = makeClient({ JIRA_BASE_URL: base, JIRA_PAT: 'x' });

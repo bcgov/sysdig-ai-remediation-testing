@@ -1,4 +1,8 @@
 # Local state and generated evidence
 openshift-sandbox/baseline.json
+**/.remediation/baseline.json
+**/.remediation/baseline.*.json
+**/.remediation/gate-result.json
+**/.remediation/gate-result.*.json
 remediation/gate-result.json
 remediation/mock-jira/tickets.json

@@ -7,13 +7,12 @@
 //      JIRA_EMAIL + JIRA_API_TOKEN (Cloud basic auth) or JIRA_PAT (Data Center bearer token).
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
-const DIR = path.dirname(fileURLToPath(import.meta.url));
 const MARKER = 'crow-remediation-followup';
 
 export function parseArgs(argv) {
-  const o = { stage: 'resolved', transition: 'Done', rescan: 'not-checked', gate: path.join(DIR, 'gate-result.json') };
+  const o = { stage: 'resolved', transition: 'Done', rescan: 'not-checked', gate: path.join(process.cwd(), '.remediation', 'gate-result.json') };
   const flags = new Set(['dry-run', 'force']);
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
@@ -40,6 +39,23 @@ export function buildStageNote(o) {
 }
 
 export function buildFollowup(gate, o) {
+  if (gate.regressionGate === 'NOT_CONFIGURED') {
+    const clean = o.rescan === 'clean';
+    return {
+      comment: [
+        `h3. Remediation follow-up: ${clean ? 'CVE fix confirmed, app behaviour NOT tested' : 'patched, awaiting verification'}`,
+        o.pr ? `* Pull request: ${o.pr}` : null,
+        o.commit ? `* Merge commit: ${o.commit}` : null,
+        `* Regression gate: *NOT CONFIGURED* for this app, so behaviour was not automatically tested`,
+        `* Sysdig re-scan: *${o.rescan}*`,
+        '',
+        'Closing requires a human to confirm the app still works (use --force after manual verification).',
+        '',
+        `{color:#97a0af}[${MARKER}:not-configured:${o.rescan}:${o.pr || ''}]{color}`,
+      ].filter((l) => l !== null).join('\n'),
+      resolve: false, passed: o.rescan === 'clean',
+    };
+  }
   const passed = gate.regressionGate === 'PASSED';
   const rescan = o.rescan;
   const resolve = passed && rescan === 'clean';

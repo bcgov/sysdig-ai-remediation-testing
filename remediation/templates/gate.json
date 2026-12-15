@@ -1,0 +1,23 @@
+{
+  "app": "my-app",
+  "namespace": "my-namespace-dev",
+  "deployment": "my-app",
+  "timeoutSeconds": 60,
+  "access": {
+    "baseUrl": "http://localhost:18080",
+    "portForward": { "target": "svc/my-app", "localPort": 18080, "remotePort": 8080 },
+    "headers": { "Authorization": "Bearer ${APP_TEST_TOKEN}" }
+  },
+  "checks": [
+    { "name": "rollout", "type": "rollout" },
+    { "name": "GET /health", "type": "http", "path": "/health", "shape": false },
+    {
+      "name": "GET /api/things",
+      "type": "http",
+      "path": "/api/things",
+      "assert": [{ "path": "", "contains": "known-id", "field": "id" }]
+    },
+    { "name": "db up", "type": "tcp", "host": "my-db", "port": 5432 },
+    { "name": "app test suite", "type": "exec", "command": "cd /app && pytest -q tests/smoke", "expectExit": 0 }
+  ]
+}
