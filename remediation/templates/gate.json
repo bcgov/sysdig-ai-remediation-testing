@@ -2,6 +2,13 @@
   "app": "my-app",
   "namespace": "my-namespace-dev",
   "deployment": "my-app",
+  "build": {
+    "app": {
+      "context": ".",
+      "dockerfile": "Dockerfile",
+      "ci": { "stripFromPrefix": "internal-registry.example/proxy/" }
+    }
+  },
   "timeoutSeconds": 60,
   "access": {
     "baseUrl": "http://localhost:18080",

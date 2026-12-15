@@ -2,6 +2,20 @@
   "app": "tfrs",
   "namespace": "c9ba43-dev",
   "deployment": "tfrs-backend",
+  "build": {
+    "backend": {
+      "context": "tfrs/backend",
+      "overlay": "openshift-sandbox/overlay/backend",
+      "dockerfile": "Dockerfile-Openshift",
+      "ci": { "stripFromPrefix": "artifacts.developer.gov.bc.ca/docker-remote/" }
+    },
+    "frontend": {
+      "context": "tfrs/frontend",
+      "overlay": "openshift-sandbox/overlay/frontend",
+      "dockerfile": "Dockerfile-Openshift"
+    },
+    "smtp": { "context": "tfrs/smtplogger", "dockerfile": "Dockerfile-smtplogger" }
+  },
   "access": {
     "baseUrl": "http://localhost:18080",
     "portForward": { "target": "svc/tfrs-frontend", "localPort": 18080, "remotePort": 8080 },

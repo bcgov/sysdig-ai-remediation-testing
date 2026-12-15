@@ -25,7 +25,9 @@ Add to the app's `.gitignore`:
 3. Add checks (below). Start small, with 5 to 10 checks that cover the app's critical paths.
 4. Prove it is stable: run `save` on the healthy, unpatched app, then run `compare` twice. Both must pass.
 5. Prove it can fail: break something on purpose in a dev namespace (for example `oc scale deploy/<dependency> --replicas=0`) and confirm `compare` reports a regression. Restore it afterwards. A gate that cannot fail is worthless.
-6. Commit `.remediation/gate.json` and probes.
+6. Fill in the `build` section: per component, the `context` folder, the `dockerfile` name (relative to the context, or to the optional `overlay` copied on top), and `ci.stripFromPrefix` if the Dockerfile's base image comes from an internal registry that hosted runners cannot reach. The Dockerfile name is not always `Dockerfile` (tfrs uses `Dockerfile-Openshift`), so never guess it. `remediation/build-stage.mjs` reads this section, and both local builds and the PR check use it. It fails fast and names the field to fix if a path is wrong.
+7. Open a throwaway PR and confirm the PR check is green before using the app for a real remediation. A workflow that has never run is untested.
+8. Commit `.remediation/gate.json` and probes.
 
 A worked example is in `remediation/examples/tfrs/.remediation/`.
 

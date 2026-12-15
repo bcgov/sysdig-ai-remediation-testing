@@ -19,15 +19,12 @@ jobs:
         with:
           node-version: 22
       - name: Remediation tooling tests
-        run: node --test remediation/gate/gate.test.mjs remediation/jira-followup.test.mjs
+        run: node --test remediation/gate/gate.test.mjs remediation/jira-followup.test.mjs remediation/build-stage.test.mjs
       - name: Build backend image (no push)
-        # Stage like openshift-sandbox/build.ps1 (source + overlay). The bcgov Artifactory proxy is not
-        # reachable from hosted runners, so CI pulls the same base image from Docker Hub.
+        # Same staging script as openshift-sandbox/build.ps1; config lives in the app's gate.json `build` section.
         run: |
-          rm -rf /tmp/stage && cp -r tfrs/backend /tmp/stage
-          cp -r openshift-sandbox/overlay/backend/. /tmp/stage/
-          sed -i 's#artifacts.developer.gov.bc.ca/docker-remote/##' /tmp/stage/Dockerfile-Openshift
-          docker build -f /tmp/stage/Dockerfile-Openshift -t tfrs-backend:pr-${{ github.event.pull_request.number }} /tmp/stage
+          node remediation/build-stage.mjs --config remediation/examples/tfrs/.remediation/gate.json --component backend --out /tmp/stage --ci > /tmp/dockerfile
+          docker build -f "$(cat /tmp/dockerfile)" -t tfrs-backend:pr-${{ github.event.pull_request.number }} /tmp/stage
       - name: Comment next steps
         if: github.event.pull_request.head.repo.full_name == github.repository
         env:
