@@ -84,6 +84,18 @@ then       -> Sysdig re-scan -> jira-followup.mjs --stage resolved --rescan clea
 
 `promote.ps1` moves the same image digest (no rebuild), refuses anything but `c9ba43-dev/-test/-prod` on the klab API host, requires a PASSED source-stage result whose recorded image matches the digest and which is running in the target deployment's own pods, requires `-ApprovedBy` for prod, saves a fresh baseline of the destination before deploying (`baseline.test.json`, `baseline.prod.json`), verifies the image update and rollout, and reverts to the previous image if either or the gate fails (it errors loudly if the rollback itself does not complete). `GATE_NAMESPACE` may only select another dev/test/prod stage of the configured app. One-time setup per environment: `openshift-sandbox\bootstrap-env.ps1 -Namespace c9ba43-test` (and `-prod`) creates random secrets, copies the images, the frontend ConfigMap and an allow-same-namespace NetworkPolicy, and applies the manifest with a DB sequence reset. Test/prod databases are ephemeral like dev: after restarting `tfrs-db`, restart `tfrs-backend` too. Verified end to end on klab: dev gate, then test, then prod, all PASSED. Prod is a sandbox "prod": no Route and mock auth, same as dev. Push the fix branch to the upstream repo (not a fork) so `pr-checks.yml` can comment; `/sysdig-remediate` forks by default, so decline the fork or open the PR with `gh pr create`.
 
+## Resetting the demo to the vulnerable version
+
+Vulnerable baseline: `add-tfrs-sandbox` at `c0e5f57` plus the hardening commit, `tfrs/backend/requirements.txt` with `pyjwt==2.12.0`; deployed digest `sha256:dc6579f6e905df2930ddeadf6ba79ed9dd8020e4c3b8a3f969a783318f577cee` in dev, test and prod (PR #14 is the fix).
+
+1. PR not merged yet: `gh pr close 14 --repo bcgov/sysdig-ai-remediation-testing --delete-branch`.
+2. PR merged: `gh pr revert 14 --repo bcgov/sysdig-ai-remediation-testing` and merge the revert PR, or `git revert -m 1 <merge-sha>` (use plain `git revert <sha>` for a squash merge) and push. This restores `pyjwt==2.12.0`.
+3. Redeploy the old image per environment, then check it:
+   `oc set image deployment/tfrs-backend backend=image-registry.openshift-image-registry.svc:5000/c9ba43-<env>/tfrs-backend@sha256:dc6579f6e905df2930ddeadf6ba79ed9dd8020e4c3b8a3f969a783318f577cee -n c9ba43-<env>` for `dev`, `test`, `prod` (confirm the container name with `oc get deploy tfrs-backend -n c9ba43-<env> -o jsonpath='{.spec.template.spec.containers[*].name}'`), then `oc rollout status deployment/tfrs-backend -n c9ba43-<env>`.
+   The old digest stays in each namespace's image stream only while it is retained; if it was pruned, rebuild from the reverted source with `build.ps1 -Component backend`.
+4. Delete the stale `gate-result.*.json` and re-save the baselines (`gate.mjs baseline`, with `GATE_NAMESPACE` for test and prod) so the next run starts clean.
+5. Sysdig shows the PyJWT findings again after the next scan of the reverted image.
+
 ## Not automated yet
 
 Stages 5 to 7 are commands you run or ask the agent to run. `/sysdig-remediate` closes the Sysdig job when the work is filed, not when the fix is verified. A wrapper skill (for example `/crow-remediation-verify`) could chain stages 5 to 7.
