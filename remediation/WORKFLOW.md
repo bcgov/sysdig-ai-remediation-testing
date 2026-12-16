@@ -84,112 +84,115 @@ then       -> Sysdig re-scan -> jira-followup.mjs --stage resolved --rescan clea
 
 `promote.ps1` moves the same image digest (no rebuild), refuses anything but `c9ba43-dev/-test/-prod` on the klab API host, requires a PASSED source-stage result whose recorded image matches the digest and which is running in the target deployment's own pods, requires `-ApprovedBy` for prod, saves a fresh baseline of the destination before deploying (`baseline.test.json`, `baseline.prod.json`), verifies the image update and rollout, and reverts to the previous image if either or the gate fails (it errors loudly if the rollback itself does not complete). `GATE_NAMESPACE` may only select another dev/test/prod stage of the configured app. One-time setup per environment: `openshift-sandbox\bootstrap-env.ps1 -Namespace c9ba43-test` (and `-prod`) creates random secrets, copies the images, the frontend ConfigMap and an allow-same-namespace NetworkPolicy, and applies the manifest with a DB sequence reset. Test/prod databases are ephemeral like dev: after restarting `tfrs-db`, restart `tfrs-backend` too. Verified end to end on klab: dev gate, then test, then prod, all PASSED. Prod is a sandbox "prod": no Route and mock auth, same as dev. Push the fix branch to the upstream repo (not a fork) so `pr-checks.yml` can comment; `/sysdig-remediate` forks by default, so tell it to branch directly on the repo and open the PR with `gh pr create`.
 
-## Remediating your own application with a fresh agent (runbook and prompts)
+## Remediate any application with an agent (start here)
 
-Use this when you own an application (not tfrs) and want a Copilot agent with no prior context to patch one vulnerable image end to end. You stay the approver. Replace every `<placeholder>`. Run the agent from your **app repo root**, with these Crow/Sysdig skills installed: `sysdig-investigate`, `sysdig-remediate`, `sysdig-sysql`, `crow-testing` (optional).
+You own an application running on OpenShift and want a Copilot agent to find its vulnerable images, fix one, and roll the fix out safely. **You do not need any files from this repo in your application.** The agent uses three things you already have: the Sysdig MCP, OpenShift access, and `gh`. You approve every change.
 
-### What the agent can and cannot do
+### What you need
 
-- Can: read Sysdig (MCP), query the cluster read-only, edit your repo, open a PR on your repo, run the gate and the promotion scripts.
-- Cannot: merge the PR, approve prod, or create/close Jira tickets unless a Jira MCP or the `jira-followup.mjs` env vars are set. It must ask before every write (branch, commit, PR, ticket, deploy, promote).
-- `/sysdig-remediate` defaults to forking. You own the repo, so tell it to push the branch to your repo and open the PR from there (the prompts below do this). Never let it touch a repo or namespace you did not name.
-- This tenant's Sysdig MCP returns 403 for `get_skill_state`, `explore_jobs`, `track_job` and `close_job`. The agent should continue without job tracking and report it.
+| Need | Check |
+|------|-------|
+| Sysdig MCP connected (and the `sysdig-investigate`, `sysdig-remediate` skills) | the agent says "Sysdig MCP: connected" |
+| OpenShift access: the OpenShift MCP or `oc login` | `oc whoami --show-server` |
+| GitHub access with write on your app repo | `gh auth status` |
 
-### Step 0: prerequisites (you, once)
+Open Copilot CLI **in your app's repo folder**, then paste the prompts below in order. Fill in only the namespace(s) and repo in the first prompt; the agent works out the rest.
 
-1. `oc login` to your cluster, and confirm `oc whoami --show-server`.
-2. Copy this repo's `remediation\` folder into your app repo (or clone this repo next to it) so `verify-patch.ps1`, `promote.ps1`, `gate\gate.mjs` and `build-stage.mjs` are available. Node 22 and the `oc` CLI are required.
-3. Create `.remediation\gate.json` from `remediation\templates\gate.json`. Fill in `namespace`, `deployment`, `access`, `checks` **and the `build` section** (context, Dockerfile name, overlay). Follow `APP-ONBOARDING.md` steps 1 to 8. Do not skip proving the gate can both pass and fail.
-4. Open a throwaway PR and confirm the PR check is green before relying on it.
-5. `promote.ps1` currently allows only `c9ba43-*` klab namespaces (`$base` and the host check). Change those two lines for your project before using it, and keep the namespace allow-list strict.
+### How it works
 
-### Step 1: baseline (prompt)
+| # | Stage | Agent does | You do |
+|---|-------|------------|--------|
+| 1 | Find | Lists your running images with Critical/High findings, recommends one | Pick the image |
+| 2 | Fix | Finds the safe version, opens a PR | Review the diff, say yes, merge |
+| 3 | Roll out | Moves the new image through dev, test, prod and checks each step | Approve each environment |
+| 4 | Confirm | Re-checks Sysdig to prove the CVE is gone | Close your ticket |
 
-```
-You are helping me remediate a vulnerable image in my own application. Work only in repo <owner/repo>
-(checked out here) and OpenShift namespaces <app>-dev, <app>-test, <app>-prod on <cluster host>.
-Do not touch any other repo or namespace. Ask me before every write.
+The agent never merges, never approves prod, and asks before every write.
 
-Read remediation/WORKFLOW.md and remediation/APP-ONBOARDING.md first. Then:
-1. Confirm `oc whoami --show-server` is <cluster host> and that <app>-dev/-test/-prod exist (read-only).
-2. Check .remediation/gate.json exists and has a `build` section. If anything is missing, tell me what and stop.
-3. Start the port-forward in .remediation/gate.json if it is not running.
-4. Run: powershell -ExecutionPolicy Bypass -File remediation\verify-patch.ps1 -Save
-   on the healthy, unpatched app, then `compare` twice. Both must pass. Report the results.
-Do not patch anything yet.
-```
-
-### Step 2: investigate (prompt)
+### Prompt 1: find what to fix
 
 ```
-Use /sysdig-investigate. Scope: images running in <app>-dev only. Show me the ranked list of images
-with Critical/High findings (application packages first, not only OS packages) and recommend which
-single image to remediate first. Do not create tickets or PRs. I will choose the image.
+Help me remediate vulnerabilities in my application. My app runs in OpenShift namespace(s)
+<namespace(s)> and the source repo is <owner/repo> (this folder). Use only these namespaces and this repo.
+Ask me before any write (branch, commit, PR, ticket, deploy).
+
+Use /sysdig-investigate, scoped to images running in my namespace(s). List the images with Critical/High
+findings, application packages first. For each give the package, the CVE count and the fixed version.
+Recommend ONE image and ONE package to fix first and say why. Do not create anything yet.
 ```
 
-### Step 3: remediate (prompt)
+### Prompt 2: fix it (opens a PR)
 
 ```
-Use /sysdig-remediate for image <full image reference incl. digest>. Deliverable: <PR only | PR + ticket>.
-Ticket: <KEY or none>. Source repo: <owner/repo>, default branch <branch>. I own this repo, so create
-the branch directly on it (no fork) and open the PR with gh against <base branch>.
-Scope: fix only <package> (<CVE ids>) in this PR; list the other findings as out of scope.
-Run the fix-chain analysis and tell me if the target version is "unassessed". Show me the full diff
-and the PR body, and wait for my yes before creating the branch, commit and PR.
+Use /sysdig-remediate for the image I picked: <image>. Deliverable: PR only (or PR + ticket <KEY>).
+I own <owner/repo>, so create the branch directly on it (no fork) and open the PR against its default branch.
+Fix only <package> (<CVE ids>); list everything else as out of scope.
+Tell me if the target version is "unassessed". Show me the full diff and PR body and wait for my yes.
+When the PR opens, give me the rollback commands.
 ```
 
-The agent must wait for your explicit yes at the diff. When the PR opens it prints rollback commands; keep them.
+Review the diff and PR checks, then **merge it yourself**.
 
-### Step 4: PR check and merge (you)
+### Prompt 3: roll it out
 
-Wait for the PR check to pass, review the diff, and merge. The agent never merges.
-
-### Step 5: build, deploy to dev, gate (prompt)
+Your team may already deploy on merge (GitHub Actions, Jenkins, Tekton, Argo CD). The agent checks first and only deploys by hand if nothing does.
 
 ```
-PR <number> is merged. Pull the default branch and confirm the manifest has the patched version.
-Then, for namespace <app>-dev only:
-1. Build the image with the repo's build script, which reads .remediation/gate.json `build` through
-   remediation/build-stage.mjs. Report the new image digest.
-2. Deploy that exact digest to deployment <deployment> and wait for the rollout.
-3. Confirm the package version inside the running pod (for example `oc exec ... -- <version command>`).
-4. Run verify-patch.ps1 -Ticket <KEY> -Package <package>. Show me the result.
-Copy .remediation\gate-result.json to .remediation\gate-result.dev.json when it PASSES.
-Stop on any failure and tell me what happened; do not retry destructively.
+PR <number> is merged. Roll out the fix, one environment at a time, starting with <namespace>-dev.
+1. Find how this app is built and deployed (CI workflow, BuildConfig, GitOps). If a pipeline does it,
+   watch it instead of deploying by hand. Report the new image digest.
+2. Before changing an environment, record its current image digest and give me the one-line rollback.
+3. Deploy the SAME digest (never rebuild per environment). If the Deployment has an
+   image.openshift.io/triggers annotation, set triggers to manual first and resume the rollout after.
+4. Check: rollout complete, pods Ready, no restarts, no new errors in the logs compared with before,
+   and the patched package version inside the running pod.
+5. If any check fails, roll back to the recorded digest and tell me why. Otherwise stop and ask me
+   before the next environment.
 ```
 
-### Step 6: promote (prompts, one at a time)
+Then, once per environment:
 
 ```
-Run: powershell -ExecutionPolicy Bypass -File remediation\promote.ps1 -To test -Deployment <deployment> -Image <image-stream-name> -Ticket <KEY> -Config .remediation\gate.json
-Report the gate result and the running digest and package version in <app>-test.
+Dev looks good. I approve promoting the same digest to <namespace>-test. Do steps 2 to 5 there.
 ```
 
-After you have reviewed the test result:
-
 ```
-I approve promoting to prod. Approved by: <your name>. Run promote.ps1 -To prod ... -ApprovedBy "<your name>"
-and report the gate result and the running digest and package version in <app>-prod.
+Test looks good. I approve promoting to <namespace>-prod. Approved by: <your name>. Do steps 2 to 5 there.
 ```
 
-### Step 7: re-scan and close (prompt)
+### Prompt 4: confirm in Sysdig
 
 ```
-Use /sysdig-sysql to check whether Sysdig has scanned digest <new digest>. If it has not appeared yet,
-report "not yet assessed" and wait; an empty result for an image Sysdig does not know is NOT clean.
-When it is present, list its non-OS Critical/High findings and confirm <CVE ids> are gone.
-Then, if Jira is configured, run jira-followup.mjs with --rescan clean (preview with --dry-run first).
+Use /sysdig-sysql to check whether Sysdig has scanned the new digest <digest>.
+If the image is not there yet, say "not yet assessed" and tell me when to re-check. Do NOT call it clean.
+When it is there, list its remaining non-OS Critical/High findings and confirm <CVE ids> are gone.
+Then give me a short summary for my ticket: PR link, digest, environments, and the re-scan result.
 ```
 
-### Hard rules to repeat to any fresh agent
+Close your ticket only after this shows the CVEs gone.
+
+### Optional: stronger checks with the regression gate
+
+Prompt 3's checks are generic. If you want a behavioural before/after comparison of your own app (APIs, database, email, uploads), add the gate from this repo. This is optional and not needed for a first run.
+
+```
+Add the regression gate from https://github.com/bcgov/sysdig-ai-remediation-testing (remediation/ folder:
+gate, verify-patch.ps1, promote.ps1, templates/gate.json) to my app by following
+remediation/APP-ONBOARDING.md. Create .remediation/gate.json for my app, show it to me, and prove the
+gate can both pass and fail before we rely on it. promote.ps1 currently allows only c9ba43-* klab
+namespaces; ask me before changing its allow-list.
+```
+
+### Rules the agent follows
 
 - One image, one package scope per PR. Other findings go in a follow-up.
-- A baseline is always taken **before** any change in the destination namespace.
-- A passing gate does not prove the CVE is fixed; only the Sysdig re-scan does. An image Sysdig has not seen is unassessed, not clean.
-- Prod needs your explicit `-ApprovedBy`. Never promote a digest that was not gated in the previous stage.
-- Stop and ask on any 403/Unauthorized from Sysdig, Jira or the cluster (you may need the VPN).
+- Record the previous digest before any change in an environment.
+- Healthy checks do not prove the CVE is fixed; only the Sysdig re-scan does. An image Sysdig has not seen is unassessed, not clean.
+- Prod needs your explicit approval, and only a digest that already passed the previous environment.
+- Stop and ask on any 403 or Unauthorized from Sysdig, Jira, GitHub or the cluster (you may need the VPN).
+- `/sysdig-remediate` forks by default; the prompts tell it to branch on your repo instead. This tenant's Sysdig MCP also returns 403 for job tracking (`explore_jobs`, `track_job`, `close_job`); the agent continues without it.
 
-### Gotchas found on the first real run (check these for your app)
+### Gotchas found on the first real run (the build/CI and gate rows apply only if you use those)
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
