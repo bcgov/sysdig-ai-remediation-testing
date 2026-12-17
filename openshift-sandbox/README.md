@@ -50,6 +50,13 @@ Rebuild one component with `build.ps1 -Component backend|frontend|smtp`, then
 `oc rollout restart deploy/tfrs-<component>`. Data volumes are `emptyDir`, so
 data resets on pod restart (fixture users and organizations are reloaded).
 
+`build.ps1` uploads the local checkout (a binary build), so OpenShift records no
+git commit. The script refuses to build with uncommitted or unpushed changes and
+annotates each build with `remediation.crow/source-commit`, `-source-branch` and
+`-source-dirty`. Trace a running digest back to its commit with
+`oc get builds -n <ns> -o custom-columns=BUILD:.metadata.name,DIGEST:.status.output.to.imageDigest,COMMIT:.metadata.annotations.remediation\.crow/source-commit`.
+Use `-AllowDirty` only for local experiments; the build is then marked dirty.
+
 ## Verify a patch did not break the app
 
 Use the shared gate with the tfrs example config; see `..\remediation\APP-ONBOARDING.md`.

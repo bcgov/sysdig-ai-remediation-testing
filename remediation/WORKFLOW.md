@@ -38,7 +38,7 @@ Parallel CI (no cluster credentials): on every PR, `pr-checks.yml` runs the test
 | 1 | `powershell -ExecutionPolicy Bypass -File remediation\verify-patch.ps1 -Config remediation\examples\tfrs\.remediation\gate.json -Save` | You | Pre-patch behaviour baseline |
 | 2 | `/sysdig-investigate` | Agent + you | Prioritised image, handoff |
 | 3 | `/sysdig-remediate <image> (ticket: TFRS-1)`, choose "PR + ticket" | Agent + you (approve diff, ticket) | PR from a branch on the app repo (no fork), ticket updated |
-| 4 | Merge the PR, then `powershell -ExecutionPolicy Bypass -File openshift-sandbox\build.ps1 -Component backend` | You | New backend image deployed |
+| 4 | Merge the PR, `git pull` so the checkout is clean at the merge commit, then `powershell -ExecutionPolicy Bypass -File openshift-sandbox\build.ps1 -Component backend` | You | New backend image built; build annotated with its source commit |
 | 5 | `powershell -ExecutionPolicy Bypass -File remediation\verify-patch.ps1 -Config remediation\examples\tfrs\.remediation\gate.json -Ticket TFRS-1 -Package PyJWT` | You | PASS/FAIL, ticket comment text, image digest, SysQL |
 | 5b | `powershell -ExecutionPolicy Bypass -File remediation\promote.ps1 -To test -Deployment tfrs-backend -Image tfrs-backend -Ticket TFRS-1 -Config remediation\examples\tfrs\.remediation\gate.json`, then the same with `-To prod -ApprovedBy "Name"` | You | Same digest in test, then prod; gate PASSED in each |
 | 6 | Ask the agent: "run the re-scan check for TFRS-1 CVE-xxxx" (uses `run_sysql`) | Agent | Image present and CVE absent = fixed; image absent = not yet assessed |
